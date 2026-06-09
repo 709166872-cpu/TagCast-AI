@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>标注工作区 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260603a">
+  <style>
+    .ws-grid{display:grid;grid-template-columns:240px 1fr 400px;height:calc(100vh - var(--topbar-h) - 50px);border-top:1px solid var(--border)}
+    .ws-col{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--border)}
+    .ws-col:last-child{border-right:none}
+    .ws-col-header,.ws-col-toolbar{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--gray-50);min-height:46px}
+    .ws-col-header h4{font-size:.85rem;font-weight:700}
+    .ws-col-body{flex:1;overflow:auto;padding:14px}
+    .ws-col-toolbar .toolbar-sample-label{font-size:.8rem;font-weight:600}
+    .ws-tbtn{padding:5px 10px;font-size:.78rem;border:1px solid var(--border);background:#fff;cursor:pointer}
+    .ws-tbtn:hover{background:var(--gray-100)}
+    .ws-rules-card{border:1px solid var(--border);background:var(--gray-50);padding:12px;margin-bottom:14px}
+    .ai-panel{border:1px solid var(--info);background:var(--info-light);padding:12px;margin-bottom:14px}
+    .ai-title{font-size:.8rem;font-weight:700;margin-bottom:8px}
+    .ai-suggestion{font-size:.78rem;font-family:var(--font-mono);background:#fff;border:1px solid var(--border);padding:8px;max-height:120px;overflow:auto;word-break:break-all;margin-bottom:8px}
+    .ai-actions{display:flex;gap:8px}
+    .ai-btn{padding:5px 14px;font-size:.78rem;border:1px solid var(--info);background:#fff;color:var(--info);cursor:pointer;font-weight:600}
+    .ai-btn.accept{background:var(--info);color:#fff}
+    @media(max-width:1100px){.ws-grid{grid-template-columns:200px 1fr 340px}}
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page page-workspace">
+    <div id="main-toolbar"></div>
+    <div class="ws-grid">
+
+      <!-- Queue -->
+      <div class="ws-col ws-col-queue">
+        <div class="ws-col-header"><h4>标注队列</h4><span class="text-xs text-secondary" id="queue-count">加载中...</span></div>
+        <div style="padding:0 14px">
+          <div id="ws-batch-bar" class="ws-batch-bar" style="display:none;margin-top:12px">
+            <span class="batch-count text-sm"></span>
+            <button class="btn btn-sm btn-secondary" onclick="WS.batchApply()">应用到选中</button>
+          </div>
+        </div>
+        <div class="ws-col-body" id="queue-list" style="flex:1;overflow:auto"><div class="text-secondary text-sm">加载中...</div></div>
+        <div id="batch-overview-container" style="flex-shrink:0;max-height:40%;overflow:auto"></div>
+      </div>
+
+      <!-- Media -->
+      <div class="ws-col ws-col-media">
+        <div class="ws-col-toolbar">
+          <span class="toolbar-sample-label" id="sample-label">—</span>
+          <div class="flex gap-8">
+            <button class="ws-tbtn" onclick="WS.prevItem()">← 上一条</button>
+            <button class="ws-tbtn" onclick="WS.nextItem()">下一条 →</button>
+          </div>
+        </div>
+        <div class="ws-col-body" id="ws-media"></div>
+      </div>
+
+      <!-- Method -->
+      <div class="ws-col ws-col-method">
+        <div class="ws-col-header"><h4>标注操作</h4></div>
+        <div class="ws-col-body">
+          <div class="ws-rules-card">
+            <div class="ws-field-label">标注规则</div>
+            <div id="ws-rules" class="ws-rules"></div>
+            <span id="ws-rules-toggle" class="ws-rules-toggle" style="display:none"></span>
+          </div>
+          <div class="ai-panel" id="ai-panel" style="display:none"></div>
+          <div id="ws-method-body"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/annotation-config.js?v=20260604a"></script>
+<script src="../../assets/js/annotation-workspace.js?v=20260604a"></script>
+<script src="../../assets/js/annotation-canvas2d.js?v=20260603a"></script>
+<script src="../../assets/js/annotation-3d.js?v=20260603a"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('annotation-workspace', [
+    { label: 'TagCast', href: '/' },
+    { label: '标注项目', href: '/pages/annotation/projects.html' },
+    { label: '标注工作区' }
+  ]);
+  Auth.loadUser();
+
+  var projectId = new URLSearchParams(location.search).get('project_id');
+  WS.init(projectId);
+</script>
+</body>
+</html>

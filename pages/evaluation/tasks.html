@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>评测任务 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">模型评测</div>
+        <h1 class="page-title">评测任务</h1>
+        <p class="page-desc">自动化评测 + 人工盲评。多维度指标覆盖，模型对比分析，报告一键导出。</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-secondary" href="compare.html">模型对比</a>
+        <a class="btn btn-primary" href="create.html">+ 新建评测</a>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid mb-32">
+      <div class="stat-card accent">
+        <div class="stat-label">评测总数</div>
+        <div class="stat-value" id="s-total">—</div>
+        <div class="stat-sub">全部评测</div>
+      </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="flex justify-between items-center mb-24">
+      <div class="filter-tabs" data-tabs>
+        <div class="filter-tab active" data-status="">全部</div>
+        <div class="filter-tab" data-status="completed">已完成</div>
+        <div class="filter-tab" data-status="running">运行中</div>
+        <div class="filter-tab" data-status="pending">待执行</div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="col-checkbox"><input type="checkbox" class="row-checkbox"></th>
+          <th>评测名称</th>
+          <th>模型</th>
+          <th>评分</th>
+          <th>状态</th>
+          <th>创建时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="ev-tbody">
+        <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-secondary)">加载中...</td></tr>
+      </tbody>
+    </table>
+
+    <div id="ev-pagination"></div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+
+  initAdminLayout('eval-tasks', [
+    { label: 'TagCast', href: '/' },
+    { label: '模型评测' }
+  ]);
+  Auth.loadUser();
+
+  var currentStatus = '';
+  var statusMap = { pending:'待执行', running:'运行中', completed:'已完成', failed:'失败' };
+  var statusBadge = { pending:'badge-dark', running:'badge-blue', completed:'badge-green', failed:'badge-red' };
+
+  async function loadEvaluations() {
+    var params = {};
+    if (currentStatus) params.status = currentStatus;
+
+    try {
+      var evals = await api.evaluation.list(params);
+      document.getElementById('s-total').textContent = evals.length;
+
+      var tbody = document.getElementById('ev-tbody');
+      if (evals.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state" style="padding:40px 0"><div class="empty-icon">📂</div><div class="empty-title">暂无评测任务</div><div class="empty-desc">点击上方按钮创建第一个评测任务</div></div></td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = '';
+      evals.forEach(function(ev) {
+        var date = ev.created_at ? new Date(ev.created_at).toLocaleDateString('zh-CN') : '';
+        var tr = document.createElement('tr');
+
+        var tdCb = document.createElement('td');
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'row-checkbox';
+        tdCb.appendChild(cb);
+
+        var tdName = document.createElement('td');
+        var nameLink = document.createElement('a'); nameLink.href = 'report.html?id=' + encodeURIComponent(ev.id); nameLink.className = 'font-semibold'; nameLink.textContent = ev.name;
+        var idDiv = document.createElement('div'); idDiv.className = 'text-xs text-secondary mono'; idDiv.textContent = 'ID: ' + ev.id;
+        tdName.appendChild(nameLink); tdName.appendChild(idDiv);
+
+        var tdModel = document.createElement('td'); tdModel.className = 'text-sm'; tdModel.textContent = (ev.model_name || '—') + ' ' + (ev.model_version || '');
+
+        var tdScore = document.createElement('td');
+        if (ev.overall_score != null) {
+          var scoreSpan = document.createElement('span');
+          scoreSpan.className = 'score-highlight ' + (ev.overall_score >= 90 ? 'success' : ev.overall_score >= 80 ? '' : 'warning');
+          scoreSpan.textContent = ev.overall_score.toFixed(1);
+          tdScore.appendChild(scoreSpan);
+        } else {
+          var dash = document.createElement('span'); dash.className = 'text-secondary'; dash.textContent = '—';
+          tdScore.appendChild(dash);
+        }
+
+        var tdStatus = document.createElement('td');
+        var badge = document.createElement('span'); badge.className = 'badge ' + (statusBadge[ev.status] || 'badge-dark'); badge.textContent = statusMap[ev.status] || ev.status;
+        tdStatus.appendChild(badge);
+
+        var tdDate = document.createElement('td'); tdDate.className = 'mono text-sm'; tdDate.textContent = date;
+
+        var tdActions = document.createElement('td'); tdActions.className = 'col-actions';
+        var reportLink = document.createElement('a'); reportLink.href = 'report.html?id=' + encodeURIComponent(ev.id); reportLink.textContent = '报告';
+        tdActions.appendChild(reportLink);
+
+        tr.appendChild(tdCb); tr.appendChild(tdName); tr.appendChild(tdModel); tr.appendChild(tdScore); tr.appendChild(tdStatus); tr.appendChild(tdDate); tr.appendChild(tdActions);
+        tbody.appendChild(tr);
+      });
+
+    } catch (err) {
+      showToast('加载评测列表失败: ' + err.message, 'error');
+    }
+  }
+
+  document.querySelectorAll('.filter-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.filter-tab').forEach(function(t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      currentStatus = tab.dataset.status || '';
+      loadEvaluations();
+    });
+  });
+
+  loadEvaluations();
+</script>
+</body>
+</html>

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新建标注任务 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260603a">
+  <style>
+    .wizard-panel{display:none}
+    .wizard-panel.active{display:block}
+    .fieldmap-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+    .fieldmap-row .form-input{flex:1}
+    .fieldmap-key{font-family:var(--font-mono);font-size:.72rem;color:var(--text-secondary);min-width:120px}
+    .field-preview{font-family:var(--font-mono);font-size:.78rem;background:var(--gray-50);border:1px solid var(--border);padding:12px;max-height:200px;overflow:auto;white-space:pre-wrap}
+    .toggle-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+    .toggle-row:last-child{border-bottom:none}
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+
+    <div class="page-header">
+      <div class="section-label">数据标注 · 新建</div>
+      <h1 class="page-title">新建标注任务</h1>
+      <p class="page-desc">数据模态 → 标注方式 → 关联数据集 → 参数配置，四步创建标注任务。</p>
+    </div>
+
+    <div class="wizard-steps">
+      <div class="wizard-step active" data-i="0"><div class="step-num">1</div><span class="step-text">数据模态</span></div>
+      <div class="wizard-step" data-i="1"><div class="step-num">2</div><span class="step-text">标注方式</span></div>
+      <div class="wizard-step" data-i="2"><div class="step-num">3</div><span class="step-text">关联数据集</span></div>
+      <div class="wizard-step" data-i="3"><div class="step-num">4</div><span class="step-text">参数配置</span></div>
+    </div>
+
+    <!-- Step 1: Modality -->
+    <div class="wizard-panel active" data-step="0">
+      <h3 class="section-heading">选择数据模态</h3>
+      <div class="grid grid-3 gap-16 mb-32" id="modality-grid"></div>
+    </div>
+
+    <!-- Step 2: Method -->
+    <div class="wizard-panel" data-step="1">
+      <h3 class="section-heading">选择标注方式</h3>
+      <div class="grid grid-4 gap-16 mb-32" id="method-grid"></div>
+    </div>
+
+    <!-- Step 3: Dataset -->
+    <div class="wizard-panel" data-step="2">
+      <h3 class="section-heading">关联数据集</h3>
+      <div class="card mb-24">
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">数据来源</label>
+            <div class="anno-seg" id="source-seg">
+              <button type="button" class="anno-seg-btn active" data-src="dataset">从数据集</button>
+              <button type="button" class="anno-seg-btn" data-src="reannotate">从已标注任务重标注</button>
+            </div>
+          </div>
+          <div class="form-group" id="dataset-group">
+            <label class="form-label" for="anno-dataset">选择数据集</label>
+            <select class="form-select" id="anno-dataset"><option value="">加载中...</option></select>
+          </div>
+          <div class="form-group" id="source-group" style="display:none">
+            <label class="form-label" for="anno-source">选择已标注项目（沿用其数据集与结果）</label>
+            <select class="form-select" id="anno-source"><option value="">加载中...</option></select>
+          </div>
+          <div id="field-preview-wrap" style="display:none">
+            <label class="form-label">字段预览（首条样本）</label>
+            <div class="field-preview" id="field-preview">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4: Params -->
+    <div class="wizard-panel" data-step="3">
+      <h3 class="section-heading">参数配置</h3>
+      <div class="grid grid-2 gap-24">
+        <div>
+          <div class="card mb-24">
+            <div class="card-header"><h3 class="card-title" id="param-title">方式参数</h3></div>
+            <div class="card-body" id="param-form"><div class="text-secondary text-sm">加载中...</div></div>
+          </div>
+          <div class="card mb-24" id="fieldmap-card" style="display:none">
+            <div class="card-header">
+              <h3 class="card-title">字段映射</h3>
+              <button type="button" class="btn btn-sm btn-primary" id="btn-add-field">+ 添加展示字段</button>
+            </div>
+            <div class="card-body">
+              <p class="text-sm text-secondary mb-12">每行定义标注时展示的一个区域：左侧输入展示名称（标注员看到的标题），右侧下拉选择对应的数据集字段。</p>
+              <div id="field-map"></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card mb-24">
+            <div class="card-header"><h3 class="card-title">任务信息</h3></div>
+            <div class="card-body" id="meta-form">
+              <div class="form-group" data-field="projectName">
+                <label class="form-label" for="anno-project-name">任务名称</label>
+                <input class="form-input" id="anno-project-name" name="projectName" type="text" placeholder="输入标注任务名称">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="anno-deadline">截止日期</label>
+                <input class="form-input" id="anno-deadline" type="date">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="anno-rules">标注规则</label>
+                <textarea class="form-textarea" id="anno-rules" placeholder="写明标注规范与注意事项；标注页将展示（超过 4 行折叠），创建后可在项目详情修改"></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3 class="card-title">高级选项</h3></div>
+            <div class="card-body">
+              <div class="toggle-row">
+                <div><div class="font-medium">AI 辅助</div><div class="text-xs text-secondary">标注时可一键获取 AI 推荐并采纳修改</div></div>
+                <div class="anno-seg" id="ai-seg"><button type="button" class="anno-seg-btn" data-v="no">关闭</button><button type="button" class="anno-seg-btn active" data-v="yes">开启</button></div>
+              </div>
+              <div class="toggle-row">
+                <div><div class="font-medium">导出包含「备注」字段</div><div class="text-xs text-secondary">审核通过后导出数据时是否保留备注</div></div>
+                <div class="anno-seg" id="note-seg"><button type="button" class="anno-seg-btn" data-v="no">不导出</button><button type="button" class="anno-seg-btn active" data-v="yes">导出</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <div class="flex justify-between items-center mt-24">
+      <a class="btn btn-secondary" href="projects.html">取消</a>
+      <div class="flex gap-12">
+        <button class="btn btn-secondary" id="btn-prev" style="display:none">上一步</button>
+        <button class="btn btn-primary btn-arrow" id="btn-next">下一步</button>
+        <button class="btn btn-primary" id="btn-create" style="display:none">创建标注任务</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/annotation-config.js?v=20260604a"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('annotation-projects', [
+    { label: 'TagCast', href: '/' },
+    { label: '标注项目', href: '/pages/annotation/projects.html' },
+    { label: '新建任务' }
+  ]);
+  Auth.loadUser();
+
+  var state = { step: 0, modality: null, method: null, source: 'dataset', datasetId: null, sourceProjectId: null, fields: [], paramForm: null };
+
+  /* ---- Step 1: modalities ---- */
+  (function renderModalities() {
+    var grid = document.getElementById('modality-grid');
+    ANNO.modalities.forEach(function (m) {
+      var card = ANNO._el('div', { class: 'select-card', 'data-id': m.id });
+      card.appendChild(ANNO._el('div', { class: 'card-icon', text: m.icon }));
+      card.appendChild(ANNO._el('div', { class: 'card-label', text: m.label }));
+      card.appendChild(ANNO._el('div', { class: 'card-desc', text: m.desc }));
+      card.addEventListener('click', function () {
+        grid.querySelectorAll('.select-card').forEach(function (c) { c.classList.remove('selected'); });
+        card.classList.add('selected');
+        state.modality = m.id; state.method = null;
+        renderMethods();
+        goStep(1);
+      });
+      grid.appendChild(card);
+    });
+  })();
+
+  /* ---- Step 2: methods ---- */
+  function renderMethods() {
+    var grid = document.getElementById('method-grid');
+    grid.innerHTML = '';
+    ANNO.methodsFor(state.modality).forEach(function (mid) {
+      var meta = ANNO.meta(mid);
+      var card = ANNO._el('div', { class: 'select-card', 'data-id': mid });
+      card.appendChild(ANNO._el('div', { class: 'card-icon', text: meta.icon }));
+      card.appendChild(ANNO._el('div', { class: 'card-label', text: meta.label }));
+      card.appendChild(ANNO._el('div', { class: 'card-desc', text: meta.desc }));
+      card.addEventListener('click', function () {
+        grid.querySelectorAll('.select-card').forEach(function (c) { c.classList.remove('selected'); });
+        card.classList.add('selected');
+        state.method = mid;
+        loadDatasets();
+        goStep(2);
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  /* ---- Step 3: datasets / source ---- */
+  document.getElementById('source-seg').addEventListener('click', function (e) {
+    var btn = e.target.closest('.anno-seg-btn'); if (!btn) return;
+    this.querySelectorAll('.anno-seg-btn').forEach(function (b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    state.source = btn.dataset.src;
+    document.getElementById('dataset-group').style.display = state.source === 'dataset' ? '' : 'none';
+    document.getElementById('source-group').style.display = state.source === 'reannotate' ? '' : 'none';
+    state.datasetId = null; state.sourceProjectId = null; state.fields = [];
+    document.getElementById('field-preview-wrap').style.display = 'none';
+    if (state.source === 'reannotate') loadSources();
+  });
+
+  async function loadDatasets() {
+    var sel = document.getElementById('anno-dataset');
+    sel.innerHTML = '<option value="">加载中...</option>';
+    try {
+      var dtype = ANNO.datasetTypeFor(state.modality);
+      var res = await api.datasets.list({ limit: 100, type: dtype });
+      sel.innerHTML = '<option value="">请选择数据集</option>';
+      (res.items || []).forEach(function (d) {
+        var o = document.createElement('option'); o.value = d.id;
+        o.textContent = d.name + ' (' + (d.sample_count || 0) + ' 样本)';
+        sel.appendChild(o);
+      });
+      if (!(res.items || []).length) sel.innerHTML = '<option value="">该模态暂无数据集，请先到「数据管理」上传</option>';
+    } catch (e) { sel.innerHTML = '<option value="">加载失败</option>'; }
+  }
+
+  async function loadSources() {
+    var sel = document.getElementById('anno-source');
+    sel.innerHTML = '<option value="">加载中...</option>';
+    try {
+      var projects = await api.annotation.projects.list({ limit: 100 });
+      var matched = projects.filter(function (p) { return (p.modality || '') === state.modality; });
+      var list = matched.length ? matched : projects;
+      sel.innerHTML = '<option value="">请选择已标注项目</option>';
+      list.forEach(function (p) {
+        var o = document.createElement('option'); o.value = p.id;
+        o.dataset.dataset = p.dataset_id;
+        o.textContent = p.name + ' (ID:' + p.id + ')';
+        sel.appendChild(o);
+      });
+    } catch (e) { sel.innerHTML = '<option value="">加载失败</option>'; }
+  }
+
+  document.getElementById('anno-dataset').addEventListener('change', function () {
+    state.datasetId = this.value ? parseInt(this.value) : null;
+    state.sourceProjectId = null;
+    if (state.datasetId) detectFields(state.datasetId);
+  });
+  document.getElementById('anno-source').addEventListener('change', function () {
+    var opt = this.selectedOptions[0];
+    state.sourceProjectId = this.value ? parseInt(this.value) : null;
+    state.datasetId = opt && opt.dataset.dataset ? parseInt(opt.dataset.dataset) : null;
+    if (state.datasetId) detectFields(state.datasetId);
+  });
+
+  async function detectFields(datasetId) {
+    try {
+      var res = await api.datasets.preview(datasetId, { limit: 1 });
+      var sample = (res.samples && res.samples[0] && res.samples[0].raw_data) || {};
+      state.fields = Object.keys(sample).filter(function (k) { return k !== 'url' && k !== 'type'; });
+      var wrap = document.getElementById('field-preview-wrap');
+      wrap.style.display = 'block';
+      document.getElementById('field-preview').textContent = JSON.stringify(sample, null, 2).substring(0, 1200);
+    } catch (e) { state.fields = []; }
+  }
+
+  /* ---- Step 4: params + field mapping ---- */
+  async function buildStep4() {
+    document.getElementById('param-title').textContent = ANNO.meta(state.method).label + ' · 参数';
+    state.paramForm = await ANNO.buildParamForm(document.getElementById('param-form'), state.modality, state.method, { fields: state.fields });
+
+    var isText = state.modality === 'text';
+    document.getElementById('fieldmap-card').style.display = isText ? '' : 'none';
+    if (isText) renderFieldMap();
+    if (!document.getElementById('anno-project-name').value) {
+      document.getElementById('anno-project-name').value = ANNO.modalityMeta(state.modality).label + ANNO.meta(state.method).label + '任务';
+    }
+  }
+
+  // Default display labels for auto-generated rows
+  var DEFAULT_LABELS = ['问题', '答案1', '答案2', '答案3', '答案4', '答案5'];
+
+  function renderFieldMap() {
+    var box = document.getElementById('field-map');
+    box.innerHTML = '';
+    if (!state.fields.length) {
+      box.innerHTML = '<div class="text-sm text-secondary">未检测到字段（可能是纯文本/媒体数据集）。</div>';
+      return;
+    }
+    // Create one row per detected field by default
+    state.fields.forEach(function (f, i) {
+      addFieldMapRow(box, DEFAULT_LABELS[i] || ('字段' + (i + 1)), f);
+    });
+  }
+
+  function addFieldMapRow(box, displayLabel, selectedField) {
+    if (!box) box = document.getElementById('field-map');
+    var row = ANNO._el('div', { class: 'fieldmap-row' });
+
+    // Sequence number
+    var idx = box.querySelectorAll('.fieldmap-row').length + 1;
+    row.appendChild(ANNO._el('span', { class: 'fieldmap-key', text: '#' + idx }));
+
+    // Display label input (what annotators see)
+    var nameInp = ANNO._el('input', { class: 'form-input', placeholder: '输入展示名称，如"问题"、"答案1"' });
+    nameInp.value = displayLabel || '';
+
+    // Dataset field dropdown (which field from the data fills this slot)
+    var fieldSel = document.createElement('select');
+    fieldSel.className = 'form-select';
+    fieldSel.style.maxWidth = '200px';
+    var emptyOpt = document.createElement('option');
+    emptyOpt.value = ''; emptyOpt.textContent = '选择数据字段';
+    fieldSel.appendChild(emptyOpt);
+    state.fields.forEach(function (f) {
+      var o = document.createElement('option');
+      o.value = f; o.textContent = f;
+      if (f === selectedField) o.selected = true;
+      fieldSel.appendChild(o);
+    });
+
+    // Delete button
+    var del = ANNO._el('button', { type: 'button', class: 'btn btn-sm btn-ghost danger', text: '删除', style: 'flex-shrink:0' });
+    del.addEventListener('click', function () { row.remove(); reindexFieldMap(); });
+
+    row.appendChild(nameInp);
+    row.appendChild(fieldSel);
+    row.appendChild(del);
+    box.appendChild(row);
+  }
+
+  function reindexFieldMap() {
+    document.querySelectorAll('#field-map .fieldmap-row').forEach(function (row, i) {
+      var key = row.querySelector('.fieldmap-key');
+      if (key) key.textContent = '#' + (i + 1);
+    });
+  }
+
+  document.getElementById('btn-add-field').addEventListener('click', function () {
+    var box = document.getElementById('field-map');
+    var nextIdx = box.querySelectorAll('.fieldmap-row').length;
+    addFieldMapRow(box, DEFAULT_LABELS[nextIdx] || ('字段' + (nextIdx + 1)), '');
+  });
+
+  function collectFieldMap() {
+    var field_mapping = {}, field_labels = {};
+    document.querySelectorAll('#field-map .fieldmap-row').forEach(function (row, i) {
+      var nameInp = row.querySelector('.form-input');
+      var fieldSel = row.querySelector('select');
+      var displayName = nameInp.value.trim();
+      var dataField = fieldSel.value;
+      if (!displayName || !dataField) return;
+      // field_mapping: displayName → dataField (标注时按 displayName 展示，取 dataField 的值)
+      field_mapping[displayName] = dataField;
+      // field_labels: dataField → displayName (工作区按 dataField 查找展示名)
+      field_labels[dataField] = displayName;
+    });
+    return { field_mapping: field_mapping, field_labels: field_labels };
+  }
+
+  /* ---- Stepper ---- */
+  function goStep(i) {
+    state.step = i;
+    document.querySelectorAll('.wizard-step').forEach(function (s) {
+      var si = parseInt(s.dataset.i);
+      s.classList.remove('active', 'done');
+      if (si < i) s.classList.add('done'); if (si === i) s.classList.add('active');
+    });
+    document.querySelectorAll('.wizard-panel').forEach(function (p) {
+      p.classList.toggle('active', parseInt(p.dataset.step) === i);
+    });
+    document.getElementById('btn-prev').style.display = i > 0 ? '' : 'none';
+    document.getElementById('btn-next').style.display = i < 3 ? '' : 'none';
+    document.getElementById('btn-create').style.display = i === 3 ? '' : 'none';
+    if (i === 3) buildStep4();
+    window.scrollTo(0, 0);
+  }
+
+  document.querySelectorAll('.wizard-step').forEach(function (s) {
+    s.addEventListener('click', function () {
+      var target = parseInt(s.dataset.i);
+      if (target <= state.step) goStep(target); // allow going back only
+    });
+  });
+
+  document.getElementById('btn-prev').addEventListener('click', function () { if (state.step > 0) goStep(state.step - 1); });
+  document.getElementById('btn-next').addEventListener('click', function () {
+    if (state.step === 0 && !state.modality) return showToast('请选择数据模态', 'error');
+    if (state.step === 1 && !state.method) return showToast('请选择标注方式', 'error');
+    if (state.step === 2 && !state.datasetId) return showToast('请选择数据集或来源项目', 'error');
+    goStep(state.step + 1);
+  });
+
+  document.getElementById('btn-create').addEventListener('click', async function () {
+    var name = document.getElementById('anno-project-name').value.trim();
+    if (!name) return showToast('请输入任务名称', 'error');
+    if (state.paramForm && !state.paramForm.validate()) return;
+
+    var config = state.paramForm ? state.paramForm.getValues() : {};
+    if (state.modality === 'text') Object.assign(config, collectFieldMap());
+    config.rules = document.getElementById('anno-rules').value.trim();
+    config.export_note = document.querySelector('#note-seg .anno-seg-btn.active').dataset.v === 'yes';
+    var aiAssist = document.querySelector('#ai-seg .anno-seg-btn.active').dataset.v === 'yes';
+
+    var btn = this; btn.disabled = true; btn.textContent = '创建中...';
+    try {
+      var proj = await api.annotation.projects.create({
+        name: name,
+        modality: state.modality,
+        annotation_method: state.method,
+        dataset_id: state.datasetId,
+        source_project_id: state.sourceProjectId,
+        config: config,
+        ai_assist: aiAssist,
+        description: config.rules || null,
+        deadline: document.getElementById('anno-deadline').value || null
+      });
+      showToast('标注任务创建成功！请分配人员', 'success');
+      setTimeout(function () { location.href = 'project-detail.html?id=' + proj.id; }, 900);
+    } catch (err) {
+      showToast('创建失败: ' + err.message, 'error');
+      btn.disabled = false; btn.textContent = '创建标注任务';
+    }
+  });
+</script>
+</body>
+</html>

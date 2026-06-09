@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>版本历史 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>
+    .version-card{border:1px solid var(--border);padding:20px 24px;margin-bottom:16px;position:relative;transition:border-color .15s}
+    .version-card:hover{border-color:var(--gray-400)}
+    .version-card.current{border-color:var(--red);border-width:2px}
+    .version-card.current::after{content:'当前版本';position:absolute;top:-10px;right:16px;background:var(--red);color:white;font-size:.7rem;font-weight:700;padding:2px 8px}
+    .version-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .version-title{font-size:1rem;font-weight:700}
+    .version-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:12px}
+    .version-meta-item .vm-label{font-size:.7rem;color:var(--gray-500);text-transform:uppercase;letter-spacing:.05em}
+    .version-meta-item .vm-value{font-size:.85rem;font-weight:600;margin-top:2px}
+    .compare-panel{background:var(--gray-50);border:1px solid var(--border);padding:24px;margin-top:24px;display:none}
+    .compare-panel.active{display:block}
+    .compare-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:start}
+    .compare-col{text-align:center}
+    .compare-col h4{margin-bottom:12px}
+    .compare-vs{font-size:1.5rem;font-weight:900;color:var(--gray-400);align-self:center}
+    .diff-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:.85rem}
+    .diff-row:last-child{border-bottom:none}
+    .diff-up{color:var(--success)}
+    .diff-down{color:var(--danger)}
+  </style>
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">数据管理 · 版本历史</div>
+        <h1 class="page-title">医疗问答对齐数据 — 版本历史</h1>
+        <p class="page-desc">查看数据集的所有历史版本，支持版本对比和回滚。</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-secondary" href="detail.html">← 返回详情</a>
+      </div>
+    </div>
+
+    <!-- Compare Button -->
+    <div class="flex justify-between items-center mb-24">
+      <div class="flex gap-8 items-center">
+        <span class="text-sm text-secondary">共 4 个版本</span>
+      </div>
+      <button class="btn btn-secondary" id="btn-compare" onclick="toggleCompare()">对比选中版本</button>
+    </div>
+
+    <!-- Version List -->
+    <div id="version-list">
+      <div class="version-card current">
+        <div class="version-header">
+          <div class="flex gap-12 items-center">
+            <input type="checkbox" class="row-checkbox" value="v2.3">
+            <span class="version-title">v2.3 — 质量修正</span>
+            <span class="badge badge-green">当前</span>
+          </div>
+          <span class="mono text-sm text-secondary">2026-05-28 15:30</span>
+        </div>
+        <div class="version-meta">
+          <div class="version-meta-item">
+            <div class="vm-label">修改人</div>
+            <div class="vm-value">Anna Richter</div>
+          </div>
+          <div class="version-meta-item">
+            <div class="vm-label">样本数</div>
+            <div class="vm-value">45,230</div>
+          </div>
+          <div class="version-meta-item">
+            <div class="vm-label">质量分</div>
+            <div class="vm-value diff-up">94.8 (+2.7)</div>
+          </div>
+          <div class="version-meta-item">
+            <div class="vm-label">变更内容</div>
+            <div class="vm-value">修正 342 条标注错误</div>
+          </div>
+        </div>
+        <div class="flex gap-8">
+          <a class="btn btn-sm btn-ghost" href="detail.html">查看</a>
+        </div>
+      </div>
+
+      <div class="version-card">
+        <div class="version-header">
+          <div class="flex gap-12 items-center">
+            <input type="checkbox" class="row-checkbox" value="v2.2">
+            <span class="version-title">v2.2 — 数据增补</span>
+          </div>
+          <span class="mono text-sm text-secondary">2026-05-10 09:15</span>
+        </div>
+        <div class="version-meta">
+          <div class="version-meta-item">
+            <div class="vm-label">修改人</div>
+            <div class="vm-value">Sofie Lehmann</div>
+          </div>
+          <div class="version-meta-item">
+            <div class="vm-label">样本数</div>
+            <div class="vm-value diff-up">45,230 (+5,200)</div>
+          </div>
+          <div class="version-meta-item">
+            <div class="vm-label">质量分</div>
+            <div class="vm-value diff-down">92.1 (-0.3)</div>
+          </div>
+          <div class="version-meta-item">
+            <div class="vm-label">变更内容</div>
+            <div class="vm-value">新增 5,200 条妇科问答</div>
+          </div>
+        </div>
+        <div class="flex gap-8">
+          <a class="btn btn-sm btn-ghost" href="detail.html">查看</a>
+          <button class="btn btn-sm btn-secondary" onclick="confirmAction('确定回滚到 v2.2 吗？当前版本的修改将被覆盖。', function(){ showToast('已回滚到 v2.2', 'success') })">回滚到此版本</button>
+        </div>
+      </div>
+
+      <div class="version-card">
+        <div class="version-header">
+          <div class="flex gap-12 items-center">
+            <input type="checkbox" class="row-checkbox" value="v2.1">
+            <span class="version-title">v2.1 — 去重清洗</span>
+          </div>
+          <span class="mono text-sm text-secondary">2026-04-22 14:00</span>
+        </div>
+        <div class="version-meta">
+          <div class="version-meta-item">
+            <div class="vm-label">修改人</div>
+            <div class="vm-value">Thomas Bauer</div>
+          </div>
+          <div class="version-meta-item">
+            <div class="vm-label">样本数</div>
+            <div class="vm-value diff-down">40,030 (-1,834)</div>
+          </div>
+          <div class="version-meta-item">
+            <div class="vm-label">质量分</div>
+            <div class="vm-value diff-up">92.4 (+3.2)</div>
+          </div>
+          <div class="version-meta-item">
+            <div class="vm-label">变更内容</div>
+            <div class="vm-value">移除 1,834 条重复样本</div>
+          </div>
+        </div>
+        <div class="flex gap-8">
+          <a class="btn btn-sm btn-ghost" href="detail.html">查看</a>
+          <button class="btn btn-sm btn-secondary" onclick="confirmAction('确定回滚到 v2.1 吗？当前版本的修改将被覆盖。', function(){ showToast('已回滚到 v2.1', 'success') })">回滚到此版本</button>
+        </div>
+      </div>
+
+      <div class="version-card">
+        <div class="version-header">
+          <div class="flex gap-12 items-center">
+            <input type="checkbox" class="row-checkbox" value="v2.0">
+            <span class="version-title">v2.0 — 初始导入</span>
+          </div>
+          <span class="mono text-sm text-secondary">2026-03-15 09:00</span>
+        </div>
+        <div class="version-meta">
+          <div class="version-meta-item">
+            <div class="vm-label">修改人</div>
+            <div class="vm-value">Anna Richter</div>
+          </div>
+          <div class="version-meta-item">
+            <div class="vm-label">样本数</div>
+            <div class="vm-value">41,864</div>
+          </div>
+          <div class="version-meta-item">
+            <div class="vm-label">质量分</div>
+            <div class="vm-value">89.2</div>
+          </div>
+          <div class="version-meta-item">
+            <div class="vm-label">变更内容</div>
+            <div class="vm-value">导入原始数据</div>
+          </div>
+        </div>
+        <div class="flex gap-8">
+          <a class="btn btn-sm btn-ghost" href="detail.html">查看</a>
+          <button class="btn btn-sm btn-secondary" onclick="confirmAction('确定回滚到 v2.0 吗？当前版本的修改将被覆盖。', function(){ showToast('已回滚到 v2.0', 'success') })">回滚到此版本</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compare Panel -->
+    <div class="compare-panel" id="compare-panel">
+      <h3 class="mb-16">版本对比</h3>
+      <div class="compare-grid">
+        <div class="compare-col">
+          <h4 id="compare-left-title">v2.3</h4>
+          <div>
+            <div class="diff-row"><span class="text-secondary">样本数</span><span class="font-bold">45,230</span></div>
+            <div class="diff-row"><span class="text-secondary">质量分</span><span class="font-bold">94.8</span></div>
+            <div class="diff-row"><span class="text-secondary">标注完成率</span><span class="font-bold">98%</span></div>
+            <div class="diff-row"><span class="text-secondary">修改人</span><span>Anna Richter</span></div>
+          </div>
+        </div>
+        <div class="compare-vs">VS</div>
+        <div class="compare-col">
+          <h4 id="compare-right-title">v2.2</h4>
+          <div>
+            <div class="diff-row"><span class="text-secondary">样本数</span><span class="font-bold">45,230</span></div>
+            <div class="diff-row"><span class="text-secondary">质量分</span><span class="font-bold">92.1</span></div>
+            <div class="diff-row"><span class="text-secondary">标注完成率</span><span class="font-bold">95%</span></div>
+            <div class="diff-row"><span class="text-secondary">修改人</span><span>Sofie Lehmann</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('data-list', [
+    { label: 'TagCast', href: '/' },
+    { label: '数据管理', href: 'list.html' },
+    { label: '医疗问答对齐数据', href: 'detail.html' },
+    { label: '版本历史' }
+  ]);
+  Auth.loadUser();
+
+  function toggleCompare() {
+    var checked = document.querySelectorAll('.row-checkbox:checked');
+    var panel = document.getElementById('compare-panel');
+    if (checked.length < 2) {
+      showToast('请勾选 2 个版本进行对比', 'info');
+      return;
+    }
+    document.getElementById('compare-left-title').textContent = checked[0].value;
+    document.getElementById('compare-right-title').textContent = checked[1].value;
+    panel.classList.toggle('active');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>标注成果详情 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260603d">
+  <style>
+    /* Pipeline funnel */
+    .funnel{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .funnel-stage{position:relative;border:1px solid var(--border);border-radius:8px;padding:16px;background:var(--white)}
+    .funnel-stage .fs-tag{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:600;color:var(--text-secondary)}
+    .funnel-stage .fs-dot{width:9px;height:9px;border-radius:50%}
+    .funnel-stage .fs-num{font-size:1.7rem;font-weight:800;line-height:1.1;margin:8px 0 2px}
+    .funnel-stage .fs-sub{font-size:.78rem;color:var(--text-secondary)}
+    .funnel-stage .fs-bar{height:6px;border-radius:4px;background:var(--gray-100);margin-top:10px;overflow:hidden}
+    .funnel-stage .fs-fill{height:100%;border-radius:4px}
+    .funnel-arrow{position:absolute;right:-12px;top:50%;transform:translateY(-50%);z-index:2;color:var(--gray-400);font-size:1.1rem}
+    @media(max-width:760px){.funnel{grid-template-columns:1fr}.funnel-arrow{display:none}}
+    /* contribution bars */
+    .contrib-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+    .contrib-name{width:120px;font-size:.84rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0}
+    .contrib-track{flex:1;height:22px;background:var(--gray-100);border-radius:4px;overflow:hidden;position:relative}
+    .contrib-fill{height:100%;background:linear-gradient(90deg,#6366f1,#8b5cf6);display:flex;align-items:center;border-radius:4px;min-width:2px}
+    .contrib-val{font-size:.78rem;color:var(--text-secondary);width:96px;text-align:right;flex-shrink:0}
+    /* result gallery */
+    .result-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+    .result-card{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--white);display:flex;flex-direction:column}
+    .result-card .rc-head{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--gray-50);font-size:.76rem}
+    .result-card .rc-body{padding:12px;flex:1}
+    .rc-sample{font-size:.82rem;color:var(--text);max-height:120px;overflow:auto;background:var(--gray-50);border:1px solid var(--border);border-radius:4px;padding:8px;white-space:pre-wrap;margin-bottom:10px}
+    .rc-sample img,.rc-sample video{max-width:100%;max-height:130px;border-radius:4px}
+    .rc-field-label{font-size:.72rem;font-weight:700;text-transform:uppercase;color:var(--text-secondary);margin:8px 0 4px}
+    .pagination-bar{display:flex;align-items:center;justify-content:center;gap:6px;padding:16px 0;flex-wrap:wrap;font-size:.82rem}
+    .ws-tbtn{padding:5px 10px;font-size:.78rem;border:1px solid var(--border);background:#fff;cursor:pointer;border-radius:4px}
+    .ws-tbtn:hover{background:var(--gray-100)}
+    .ws-tbtn:disabled{opacity:.4;cursor:not-allowed}
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-24">
+      <div class="page-header mb-0">
+        <div class="section-label">数据标注 · 成果详情</div>
+        <div class="flex items-center gap-12">
+          <h1 class="page-title mb-0" id="pj-name">加载中...</h1>
+        </div>
+        <div class="flex gap-8 items-center mt-8" id="pj-badges"></div>
+      </div>
+      <div class="page-actions flex gap-8">
+        <a class="btn btn-secondary" href="projects.html">← 返回项目</a>
+        <a class="btn btn-primary" id="btn-export" href="#">导出成果</a>
+      </div>
+    </div>
+
+    <!-- Top stats -->
+    <div class="stat-grid mb-24" id="stat-cards"></div>
+
+    <!-- Pipeline funnel -->
+    <div class="card mb-24">
+      <div class="card-header"><h3 class="card-title">三级流程概览</h3><span class="text-xs text-secondary">标注 → 质检 → 审核</span></div>
+      <div class="card-body">
+        <div class="funnel" id="funnel"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 gap-24 mb-24">
+      <!-- Annotator contribution -->
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">标注员贡献</h3></div>
+        <div class="card-body" id="contrib-anno"><div class="text-secondary text-sm">加载中...</div></div>
+      </div>
+      <!-- QC overview -->
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">质检概览</h3></div>
+        <div class="card-body" id="qc-overview"><div class="text-secondary text-sm">加载中...</div></div>
+      </div>
+    </div>
+
+    <!-- Results gallery -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">标注成果浏览</h3>
+        <span class="text-xs text-secondary" id="results-count">—</span>
+      </div>
+      <div class="card-body">
+        <div class="result-grid" id="result-grid"><div class="text-secondary text-sm">加载中...</div></div>
+        <div class="pagination-bar" id="results-pagination"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/annotation-config.js?v=20260604a"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('annotation-projects', [
+    { label: 'TagCast', href: '/' },
+    { label: '数据标注', href: 'projects.html' },
+    { label: '成果详情' }
+  ]);
+  Auth.loadUser();
+
+  var projectId = new URLSearchParams(location.search).get('id');
+  var PAGE_SIZE = 9;
+  var currentSkip = 0, totalItems = 0;
+
+  if (!projectId) {
+    document.getElementById('pj-name').textContent = '缺少项目 ID';
+  } else {
+    document.getElementById('btn-export').href = 'export.html?id=' + projectId;
+    loadMeta();
+    loadResults(0);
+  }
+
+  /* ═══════ Meta + stats (skip=0 fetch also carries project/stats) ═══════ */
+  async function loadMeta() {
+    try {
+      var data = await api.annotation.projects.results(projectId, { skip: 0, limit: PAGE_SIZE });
+      renderHeader(data.project);
+      renderStats(data.project, data.stats);
+      renderFunnel(data.stats);
+      renderContrib(data.stats);
+      renderQcOverview(data.stats);
+    } catch (e) {
+      document.getElementById('pj-name').textContent = '加载失败';
+      showToast('加载失败: ' + e.message, 'error');
+    }
+  }
+
+  function renderHeader(proj) {
+    if (!proj) return;
+    document.getElementById('pj-name').textContent = proj.name;
+    var badges = document.getElementById('pj-badges');
+    badges.innerHTML = '';
+    var mBadge = document.createElement('span'); mBadge.className = 'badge badge-dark';
+    mBadge.textContent = ANNO.modalityMeta(proj.modality).label;
+    var meMeta = ANNO.meta(proj.annotation_method);
+    var meBadge = document.createElement('span'); meBadge.className = 'badge ' + (meMeta.badge || 'badge-blue');
+    meBadge.textContent = meMeta.label;
+    var statusBadge = document.createElement('span'); statusBadge.className = 'status-dot success';
+    statusBadge.textContent = proj.status === 'completed' ? '已完成' : '审核中';
+    var idSpan = document.createElement('span'); idSpan.className = 'text-xs text-secondary mono'; idSpan.textContent = 'ID: ' + proj.id;
+    badges.appendChild(mBadge); badges.appendChild(meBadge); badges.appendChild(statusBadge); badges.appendChild(idSpan);
+  }
+
+  function statCard(label, value, sub, accent) {
+    return '<div class="stat-card' + (accent ? ' accent' : '') + '">' +
+      '<div class="stat-label">' + escapeHtml(label) + '</div>' +
+      '<div class="stat-value">' + escapeHtml(String(value)) + '</div>' +
+      '<div class="stat-sub">' + escapeHtml(sub || '') + '</div></div>';
+  }
+  function renderStats(proj, s) {
+    var passRate = s.qc_pass_rate != null ? s.qc_pass_rate + '%' : '—';
+    document.getElementById('stat-cards').innerHTML =
+      statCard('总数据量', s.total, '条样本', true) +
+      statCard('审核通过', s.reviewed, '已纳入成果') +
+      statCard('标注员', (s.annotators || []).length, '人参与') +
+      statCard('质检通过率', passRate, '抽检 ' + (s.qc_sampled || 0) + ' 条');
+  }
+
+  /* ═══════ Funnel ═══════ */
+  function renderFunnel(s) {
+    var total = s.total || 0;
+    var annotated = (s.submitted || 0) + (s.qc_passed || 0) + (s.reviewed || 0);
+    var stages = [
+      { tag: '标注', dot: '#3b82f6', num: annotated, denom: total, sub: '已提交标注 / 总数', fill: '#3b82f6', arrow: true },
+      { tag: '质检', dot: '#f59e0b', num: s.qc_passed_count || 0, denom: s.qc_sampled || 0, sub: '质检通过 / 抽检数', fill: '#f59e0b', arrow: true },
+      { tag: '审核', dot: '#8b5cf6', num: s.reviewed || 0, denom: total, sub: '审核通过 / 总数', fill: '#8b5cf6', arrow: false }
+    ];
+    var html = '';
+    stages.forEach(function(st) {
+      var pct = st.denom > 0 ? Math.round(st.num / st.denom * 100) : 0;
+      html += '<div class="funnel-stage">' +
+        '<span class="fs-tag"><span class="fs-dot" style="background:' + st.dot + '"></span>' + st.tag + '</span>' +
+        '<div class="fs-num">' + st.num + '</div>' +
+        '<div class="fs-sub">' + escapeHtml(st.sub) + '（' + pct + '%）</div>' +
+        '<div class="fs-bar"><div class="fs-fill" style="width:' + Math.min(pct, 100) + '%;background:' + st.fill + '"></div></div>' +
+        (st.arrow ? '<span class="funnel-arrow">→</span>' : '') +
+      '</div>';
+    });
+    document.getElementById('funnel').innerHTML = html;
+  }
+
+  /* ═══════ Annotator contribution ═══════ */
+  function renderContrib(s) {
+    var box = document.getElementById('contrib-anno');
+    var annos = s.annotators || [];
+    if (!annos.length) { box.innerHTML = '<div class="text-secondary text-sm">暂无标注员数据</div>'; return; }
+    var maxAssigned = Math.max.apply(null, annos.map(function(a) { return a.assigned || 0; }).concat([1]));
+    box.innerHTML = '';
+    annos.forEach(function(a) {
+      var pct = maxAssigned > 0 ? Math.round((a.reviewed || 0) / maxAssigned * 100) : 0;
+      var basePct = maxAssigned > 0 ? Math.round((a.assigned || 0) / maxAssigned * 100) : 0;
+      var row = document.createElement('div'); row.className = 'contrib-row';
+      row.innerHTML =
+        '<div class="contrib-name" title="' + escapeHtml(a.name) + '">' + escapeHtml(a.name) + '</div>' +
+        '<div class="contrib-track" style="background:linear-gradient(90deg,var(--gray-200) ' + basePct + '%,var(--gray-100) ' + basePct + '%)">' +
+          '<div class="contrib-fill" style="width:' + pct + '%"></div>' +
+        '</div>' +
+        '<div class="contrib-val">' + (a.reviewed || 0) + ' / ' + (a.assigned || 0) + '</div>';
+      box.appendChild(row);
+    });
+    var legend = document.createElement('div');
+    legend.className = 'text-xs text-secondary mt-12';
+    legend.innerHTML = '紫色 = 审核通过条数，浅底 = 分配条数';
+    box.appendChild(legend);
+  }
+
+  /* ═══════ QC overview ═══════ */
+  function renderQcOverview(s) {
+    var box = document.getElementById('qc-overview');
+    var sampled = s.qc_sampled || 0;
+    if (!sampled) {
+      box.innerHTML = '<div class="text-secondary text-sm">该项目未进行抽检质检</div>';
+      return;
+    }
+    var passed = s.qc_passed_count || 0;
+    var rate = s.qc_pass_rate != null ? s.qc_pass_rate : 0;
+    var reviewers = s.reviewers || [];
+    var html =
+      '<div class="flex justify-between mb-8"><span class="text-secondary text-sm">抽检数量</span><span class="font-bold">' + sampled + ' 条</span></div>' +
+      '<div class="flex justify-between mb-8"><span class="text-secondary text-sm">质检通过</span><span class="font-bold" style="color:var(--success)">' + passed + ' 条</span></div>' +
+      '<div class="flex justify-between mb-8"><span class="text-secondary text-sm">通过率</span><span class="font-bold">' + rate + '%</span></div>' +
+      '<div class="progress-bar mb-16"><div class="progress-fill" style="width:' + Math.min(rate, 100) + '%;background:#f59e0b"></div></div>';
+    if (reviewers.length) {
+      html += '<div class="rc-field-label">质检员</div>';
+      reviewers.forEach(function(r) {
+        html += '<div class="flex justify-between mb-4 text-sm"><span>' + escapeHtml(r.name) + '</span><span class="text-secondary">已检 ' + (r.qc_done || 0) + ' / ' + (r.sampled || 0) + '</span></div>';
+      });
+    }
+    box.innerHTML = html;
+  }
+
+  /* ═══════ Results gallery (paginated) ═══════ */
+  async function loadResults(skip) {
+    currentSkip = skip || 0;
+    var grid = document.getElementById('result-grid');
+    grid.innerHTML = '<div class="text-secondary text-sm">加载中...</div>';
+    try {
+      var data = await api.annotation.projects.results(projectId, { skip: currentSkip, limit: PAGE_SIZE });
+      totalItems = data.total_items || 0;
+      document.getElementById('results-count').textContent = totalItems + ' 条审核通过';
+      renderResultGrid(data.items || []);
+      renderPagination();
+    } catch (e) {
+      grid.innerHTML = '<div class="text-secondary text-sm">加载失败: ' + escapeHtml(e.message) + '</div>';
+    }
+  }
+
+  function renderResultGrid(items) {
+    var grid = document.getElementById('result-grid');
+    if (!items.length) {
+      grid.innerHTML = '<div class="empty-state" style="padding:40px 0;grid-column:1/-1"><div class="empty-icon">📭</div><div class="empty-title">暂无审核通过的数据</div></div>';
+      return;
+    }
+    grid.innerHTML = '';
+    items.forEach(function(it) {
+      var card = document.createElement('div'); card.className = 'result-card';
+      var head = document.createElement('div'); head.className = 'rc-head';
+      head.innerHTML = '<span class="mono">任务 #' + it.task_id + '</span><span class="text-secondary">' + escapeHtml(it.annotator_name || '') + '</span>';
+      var body = document.createElement('div'); body.className = 'rc-body';
+
+      var sampleBox = document.createElement('div'); sampleBox.className = 'rc-sample';
+      renderSampleInto(sampleBox, it.sample_data || {});
+      body.appendChild(sampleBox);
+
+      var rLabel = document.createElement('div'); rLabel.className = 'rc-field-label'; rLabel.textContent = '标注结果';
+      body.appendChild(rLabel);
+      renderVisualResult(body, it.annotation_result || {});
+
+      card.appendChild(head); card.appendChild(body);
+      grid.appendChild(card);
+    });
+  }
+
+  function renderSampleInto(container, sd) {
+    if (sd.url) {
+      var token = localStorage.getItem('df_token') || '';
+      var mediaUrl = (window.API_BASE || '/api') + '/files' + sd.url + '?token=' + encodeURIComponent(token);
+      var ext = (sd.filename || sd.url || '').split('.').pop().toLowerCase();
+      if (['jpg','jpeg','png','gif','bmp','webp','svg'].indexOf(ext) >= 0) {
+        var img = document.createElement('img'); img.src = mediaUrl; container.appendChild(img); return;
+      } else if (['mp4','webm','mov','mkv'].indexOf(ext) >= 0) {
+        var video = document.createElement('video'); video.controls = true; video.src = mediaUrl; container.appendChild(video); return;
+      } else if (['mp3','wav','ogg','flac','m4a'].indexOf(ext) >= 0) {
+        var audio = document.createElement('audio'); audio.controls = true; audio.style.width = '100%'; audio.src = mediaUrl; container.appendChild(audio); return;
+      }
+    }
+    var parts = [];
+    Object.keys(sd).forEach(function(k) {
+      if (k === 'url' || k === 'type') return;
+      var v = sd[k];
+      parts.push(k + ': ' + (typeof v === 'object' ? JSON.stringify(v) : String(v == null ? '' : v)));
+    });
+    container.textContent = parts.join('\n') || '（无样本字段）';
+  }
+
+  function renderPagination() {
+    var bar = document.getElementById('results-pagination');
+    bar.innerHTML = '';
+    var totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+    if (totalPages <= 1) return;
+    var currentPage = Math.floor(currentSkip / PAGE_SIZE) + 1;
+
+    var prev = document.createElement('button'); prev.className = 'ws-tbtn'; prev.textContent = '上一页';
+    prev.disabled = currentPage <= 1;
+    prev.addEventListener('click', function() { loadResults((currentPage - 2) * PAGE_SIZE); });
+    bar.appendChild(prev);
+
+    var info = document.createElement('span'); info.style.cssText = 'padding:0 10px;color:var(--text-secondary)';
+    info.textContent = currentPage + ' / ' + totalPages + ' 页';
+    bar.appendChild(info);
+
+    var next = document.createElement('button'); next.className = 'ws-tbtn'; next.textContent = '下一页';
+    next.disabled = currentPage >= totalPages;
+    next.addEventListener('click', function() { loadResults(currentPage * PAGE_SIZE); });
+    bar.appendChild(next);
+  }
+
+  /* ═══════ Visual result renderer (shared shape with QC/audit workspaces) ═══════ */
+  function mkLabel(text) { var d = document.createElement('div'); d.className = 'rc-field-label'; d.textContent = text; return d; }
+  function renderVisualResult(container, r) {
+    if (!r || !r.type) {
+      var pre = document.createElement('pre'); pre.className = 'rc-sample'; pre.textContent = JSON.stringify(r || {}, null, 2);
+      container.appendChild(pre); return;
+    }
+    var box = document.createElement('div');
+    box.style.cssText = 'border:1px solid var(--border);border-radius:6px;padding:10px;background:var(--white)';
+    if (r.type === 'label') {
+      var tags = document.createElement('div'); tags.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+      (r.labels || []).forEach(function(lb) {
+        var t = document.createElement('span'); t.style.cssText = 'display:inline-block;padding:3px 10px;border-radius:4px;font-size:.82rem;font-weight:600;background:var(--gray-800);color:#fff';
+        t.textContent = lb; tags.appendChild(t);
+      });
+      if (!(r.labels || []).length) tags.textContent = '（未选择标签）';
+      box.appendChild(tags);
+    } else if (r.type === 'score') {
+      var scores = r.scores || {};
+      Object.keys(scores).forEach(function(target) {
+        var dims = scores[target] || {};
+        Object.keys(dims).forEach(function(dim) {
+          var row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-between;padding:2px 0;font-size:.82rem';
+          row.innerHTML = '<span style="color:var(--text-secondary)">' + escapeHtml(dim) + '</span><b>' + escapeHtml(String(dims[dim])) + '</b>';
+          box.appendChild(row);
+        });
+      });
+    } else if (r.type === 'handwrite') {
+      var fields = r.fields || (r.text ? { text: r.text } : {});
+      Object.keys(fields).forEach(function(k) {
+        var v = document.createElement('div'); v.style.cssText = 'padding:6px;background:var(--gray-50);border:1px solid var(--border);border-radius:4px;font-size:.84rem;white-space:pre-wrap;max-height:150px;overflow:auto;margin-bottom:4px';
+        v.textContent = String(fields[k] || ''); box.appendChild(v);
+      });
+    } else if (r.type === 'rank') {
+      if (r.best) box.appendChild((function(){ var d = document.createElement('div'); d.style.cssText='font-weight:700;color:var(--success);font-size:.85rem'; d.textContent = '最佳：' + r.best; return d; })());
+      (r.order || []).forEach(function(item, i) {
+        var row = document.createElement('div'); row.style.cssText = 'font-size:.82rem;padding:2px 0'; row.textContent = (i + 1) + '. ' + item; box.appendChild(row);
+      });
+    } else if (r.type === 'bbox2d' || r.type === 'cuboid3d' || r.type === 'tracking3d') {
+      var boxes = r.boxes || r.tracks || [];
+      box.appendChild((function(){ var d = document.createElement('div'); d.style.cssText='font-size:.78rem;color:var(--text-secondary)'; d.textContent = (r.type === 'bbox2d' ? '目标框' : '3D 包围盒') + '：' + boxes.length + ' 个'; return d; })());
+    } else {
+      var pre2 = document.createElement('pre'); pre2.className = 'rc-sample'; pre2.textContent = JSON.stringify(r, null, 2); box.appendChild(pre2);
+    }
+    container.appendChild(box);
+  }
+</script>
+</body>
+</html>

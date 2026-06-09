@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TagCast — 标铸</title>
+  <link rel="stylesheet" href="assets/css/style.css?v=20260602a">
+</head>
+<body>
+
+<!-- Public Navigation -->
+<nav class="pub-nav">
+  <div class="nav-logo">
+    <img class="logo" src="assets/images/logo.svg" alt="TagCast">
+    <span class="logo-text">TagCast</span>
+  </div>
+  <div class="nav-links">
+    <a class="nav-link active" href="#hero">平台概览</a>
+    <a class="nav-link" href="#features">功能特性</a>
+    <a class="nav-link" href="#workflow">工作流程</a>
+    <a class="nav-link" href="#multimodal">文档</a>
+    <a class="nav-link" href="#footer">联系我们</a>
+  </div>
+  <div class="nav-right">
+    <a class="btn-login" href="pages/login.html">登录</a>
+    <a class="btn-register" href="pages/login.html">注册</a>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero" id="hero">
+  <div class="w-full">
+    <div class="hero-content">
+      <div class="hero-badge">标铸 · AI 数据标注平台</div>
+      <h1>YOUR DATA.<br>YOUR MODEL.<br><span class="highlight">YOUR EDGE.</span></h1>
+      <p class="hero-desc">从数据管理、智能标注到模型训练与评测的全链路 AI 数据平台。企业级质量控制，AI 辅助标注，多模态支持。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary btn-lg btn-arrow" href="pages/dashboard.html">进入工作台</a>
+        <a class="btn btn-lg btn-outline-light" href="#features">了解更多</a>
+      </div>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hs-value">5+</div>
+        <div class="hs-label">支持模态</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hs-value">AI</div>
+        <div class="hs-label">智能预标注</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hs-value">98%</div>
+        <div class="hs-label">标注质量</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hs-value">3级</div>
+        <div class="hs-label">质量审核</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 01: Core Modules -->
+<section class="landing-section" id="features">
+  <div class="section-inner">
+    <div class="landing-grid">
+      <div>
+        <div class="section-label">01 — 核心能力</div>
+        <h2 class="display-md mb-16">四大核心模块<br>全链路覆盖</h2>
+        <p class="text-secondary landing-desc">平台覆盖 AI 数据从采集到评测的完整生命周期。每个模块独立运作，同时通过统一的数据流无缝串联。</p>
+        <a class="link-arrow mt-24 inline-flex" href="pages/dashboard.html">进入工作台</a>
+      </div>
+      <div class="feature-list">
+        <div class="feature-item">
+          <span class="fi-num mono">01</span>
+          <div class="fi-content">
+            <div class="fi-title">数据管理</div>
+            <div class="fi-desc">多格式数据集的导入、预览、清洗与版本管理。支持文本、图像、音频、视频、3D 点云等多模态数据。内置去重检测、格式校验与 PII 脱敏。</div>
+            <a class="fi-link" href="pages/data/list.html">查看详情 →</a>
+          </div>
+        </div>
+        <div class="feature-item">
+          <span class="fi-num mono">02</span>
+          <div class="fi-content">
+            <div class="fi-title">数据标注</div>
+            <div class="fi-desc">覆盖分类、检测、分割、NER、QA 对等标注类型。AI 模型预标注 + 主动学习队列 + 多人协作 + 三级质量审核流程。</div>
+            <a class="fi-link" href="pages/annotation/projects.html">查看详情 →</a>
+          </div>
+        </div>
+        <div class="feature-item">
+          <span class="fi-num mono">03</span>
+          <div class="fi-content">
+            <div class="fi-title">模型训练</div>
+            <div class="fi-desc">支持 LoRA / QLoRA / Full Fine-tuning 多种微调方式。实时监控 Loss 曲线、GPU 利用率与资源消耗。训练完成自动触发评测。</div>
+            <a class="fi-link" href="pages/training/tasks.html">查看详情 →</a>
+          </div>
+        </div>
+        <div class="feature-item">
+          <span class="fi-num mono">04</span>
+          <div class="fi-content">
+            <div class="fi-title">模型评测</div>
+            <div class="fi-desc">自动化评测 + 人工盲评。支持 BLEU、ROUGE、Accuracy 等多维度指标。模型对比雷达图、评测报告一键导出。</div>
+            <a class="fi-link" href="pages/evaluation/tasks.html">查看详情 →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 02: Workflow -->
+<section class="landing-section bg-subtle" id="workflow">
+  <div class="section-inner">
+    <div class="section-label">02 — 工作流程</div>
+    <h2 class="display-md mb-12">从原始数据到生产模型</h2>
+    <p class="text-secondary mb-32 landing-desc-constrained">六步闭环流程，每一步都内置质量卡点与自动化能力。</p>
+    <div class="workflow-steps">
+      <div class="workflow-step">
+        <div class="ws-num">01</div>
+        <div class="ws-title">数据导入</div>
+        <div class="ws-desc">支持本地上传、URL 抓取、S3/OSS 对接。自动识别格式、检测编码、提取元数据。</div>
+      </div>
+      <div class="workflow-step">
+        <div class="ws-num">02</div>
+        <div class="ws-title">数据清洗</div>
+        <div class="ws-desc">去重检测、格式标准化、异常值标记、PII 自动脱敏。数据质量分可视化。</div>
+      </div>
+      <div class="workflow-step">
+        <div class="ws-num">03</div>
+        <div class="ws-title">智能标注</div>
+        <div class="ws-desc">AI 预标注降低 60% 人工成本。主动学习优先推送不确定样本。多人协作并行标注。</div>
+      </div>
+      <div class="workflow-step">
+        <div class="ws-num">04</div>
+        <div class="ws-title">质量审核</div>
+        <div class="ws-desc">三级审核流程（标注→初审→终审）。一致性检验（Cohen's Kappa）。抽检与打回机制。</div>
+      </div>
+      <div class="workflow-step">
+        <div class="ws-num">05</div>
+        <div class="ws-title">模型训练</div>
+        <div class="ws-desc">一键发起微调任务。超参数模板预设。实时监控训练进度、Loss 曲线与资源使用。</div>
+      </div>
+      <div class="workflow-step">
+        <div class="ws-num">06</div>
+        <div class="ws-title">评测上线</div>
+        <div class="ws-desc">自动化评测 + 人工盲评。通过即部署，生成 API Endpoint。评测报告归档可追溯。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Section 03: Multi-modal -->
+<section class="landing-section" id="multimodal">
+  <div class="section-inner">
+    <div class="section-label">03 — 多模态支持</div>
+    <h2 class="display-md mb-12">全模态标注能力</h2>
+    <p class="text-secondary mb-32 landing-desc-constrained">每种数据类型都有专属的标注工作区、评测维度和质量标准。</p>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">文本</div>
+        <div class="stat-value text-sm stat-value-modal">TEXT</div>
+        <div class="stat-sub">NER · 分类 · QA 对 · 摘要 · 多轮对话</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">图像</div>
+        <div class="stat-value text-sm stat-value-modal">IMAGE</div>
+        <div class="stat-sub">分类 · 检测 · 分割 · 关键点 · VQA</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">音频</div>
+        <div class="stat-value text-sm stat-value-modal">AUDIO</div>
+        <div class="stat-sub">语音转写 · 说话人分离 · 情感识别</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">视频 · 3D</div>
+        <div class="stat-value text-sm stat-value-modal">VIDEO / 3D</div>
+        <div class="stat-sub">目标跟踪 · 动作识别 · 点云标注</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="pub-footer" id="footer">
+  <div class="footer-inner">
+    <div>
+      <div class="footer-logo">
+        <img class="logo" src="assets/images/logo.svg" alt="TagCast">
+        <span class="footer-logo-text">TagCast</span>
+      </div>
+      <p class="footer-brand">企业级 AI 数据标注平台。从数据管理到模型评测的全链路解决方案。</p>
+    </div>
+    <div class="footer-col">
+      <h4>产品</h4>
+      <a href="pages/data/list.html">数据管理</a>
+      <a href="pages/annotation/projects.html">数据标注</a>
+      <a href="pages/training/tasks.html">模型训练</a>
+      <a href="pages/evaluation/tasks.html">模型评测</a>
+    </div>
+    <div class="footer-col">
+      <h4>资源</h4>
+      <a href="javascript:void(0)">API 文档</a>
+      <a href="javascript:void(0)">使用指南</a>
+      <a href="javascript:void(0)">更新日志</a>
+      <a href="javascript:void(0)">常见问题</a>
+    </div>
+    <div class="footer-col">
+      <h4>法律</h4>
+      <a href="javascript:void(0)">隐私政策</a>
+      <a href="javascript:void(0)">服务条款</a>
+      <a href="javascript:void(0)">数据安全</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 TagCast. All rights reserved.</span>
+    <span>v1.0.0</span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据集详情 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>
+    .preview-text-line{padding:8px 16px;border-bottom:1px solid var(--border);font-size:13px;line-height:1.7;word-break:break-all;display:flex;gap:8px}
+    .preview-text-line:nth-child(odd){background:var(--bg-subtle)}
+    .preview-text-line .line-num{min-width:36px;color:var(--text-muted);font-family:var(--font-mono);font-size:11px;text-align:right;flex-shrink:0;padding-top:2px}
+    .media-card{border:1px solid var(--border);overflow:hidden;cursor:pointer;transition:box-shadow .15s}
+    .media-card:hover{box-shadow:var(--shadow-md)}
+    .media-thumb{height:120px;display:flex;align-items:center;justify-content:center;background:var(--gray-100);overflow:hidden;position:relative}
+    .media-thumb img{width:100%;height:100%;object-fit:cover}
+    .media-label{padding:8px 10px;font-size:12px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .audio-row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+    .audio-row:hover{background:var(--bg-subtle)}
+    .audio-icon{width:40px;height:40px;background:var(--info-light);color:var(--info);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+    .video-thumb{background:#1a1a2e;color:#fff;font-size:28px}
+    .lightbox{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:2000;display:none;align-items:center;justify-content:center;flex-direction:column;padding:24px}
+    .lightbox.open{display:flex}
+    .lightbox-close{position:absolute;top:16px;right:24px;color:#fff;font-size:32px;cursor:pointer;z-index:1;width:40px;height:40px;display:flex;align-items:center;justify-content:center}
+    .lightbox-close:hover{background:rgba(255,255,255,.1)}
+    .lightbox img{max-width:90vw;max-height:80vh;object-fit:contain}
+    .lightbox video{max-width:90vw;max-height:80vh}
+    .lightbox audio{min-width:400px}
+    .lightbox .lb-title{color:rgba(255,255,255,.7);margin-top:12px;font-size:14px}
+  </style>
+</head>
+<body>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <div class="lightbox-close">&times;</div>
+  <div id="lb-content" onclick="event.stopPropagation()"></div>
+  <div class="lb-title" id="lb-title"></div>
+</div>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">数据管理 · 详情</div>
+        <h1 class="page-title" id="ds-title">加载中...</h1>
+        <div class="flex gap-8 items-center mt-8" id="ds-meta"></div>
+      </div>
+      <div class="page-actions">
+        <label class="btn btn-secondary" style="cursor:pointer">
+          上传文件 <input type="file" id="upload-file" multiple style="display:none">
+        </label>
+        <a class="btn btn-secondary" href="edit.html" id="btn-edit">编辑</a>
+        <a class="btn btn-secondary" href="list.html">返回列表</a>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid mb-32">
+      <div class="stat-card accent">
+        <div class="stat-label">样本数量</div>
+        <div class="stat-value" id="st-samples">—</div>
+        <div class="stat-sub" id="st-samples-sub">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">标注进度</div>
+        <div class="stat-value" id="st-progress">—</div>
+        <div class="stat-sub" id="st-progress-sub">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">存储大小</div>
+        <div class="stat-value" id="st-storage">—</div>
+        <div class="stat-sub" id="st-files">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">版本</div>
+        <div class="stat-value" id="st-version">—</div>
+        <div class="stat-sub" id="st-status">—</div>
+      </div>
+    </div>
+
+    <!-- Basic Info -->
+    <div class="card mb-24">
+      <div class="card-header"><h3 class="card-title">基本信息</h3></div>
+      <div class="card-body">
+        <table style="width:100%" id="info-table">
+          <tr><td colspan="2" style="text-align:center;padding:20px;color:var(--text-secondary)">加载中...</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- Data Preview with Pagination -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">数据预览</h3>
+        <span class="text-sm text-secondary" id="preview-count"></span>
+      </div>
+      <div class="card-body" style="padding:0" id="preview-container">
+        <div style="text-align:center;padding:40px;color:var(--text-secondary)">加载中...</div>
+      </div>
+      <div class="card-footer" id="preview-pagination"></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+
+  var datasetId = new URLSearchParams(location.search).get('id');
+  if (!datasetId) { window.location.href = 'list.html'; throw new Error('no id'); }
+
+  initAdminLayout('data-list', [
+    { label: 'TagCast', href: '/' },
+    { label: '数据管理', href: '/pages/data/list.html' },
+    { label: '数据集详情' }
+  ]);
+  Auth.loadUser();
+
+  var typeMap = { text:'文本', image:'图像', audio:'音频', video:'视频', '3d':'3D' };
+  var typeBadge = { text:'badge-dark', image:'badge-blue', audio:'badge-green', video:'badge-yellow', '3d':'badge-gray' };
+  var statusMap = { pending:'待处理', cleaning:'清洗中', ready:'就绪', annotating:'标注中', completed:'已完成' };
+  var currentDataset = null;
+  var previewPage = 1;
+  var previewPageSize = 20;
+
+  // Build authenticated media URL (appends token as query param for <img>/<video>/<audio>)
+  function mediaUrl(rawUrl) {
+    if (!rawUrl) return '';
+    var token = localStorage.getItem('df_token');
+    var path = '/api/files/uploads/' + datasetId + '/' + rawUrl.split('/').pop();
+    return token ? path + '?token=' + encodeURIComponent(token) : path;
+  }
+
+  function formatSize(b) {
+    if (!b) return '0 B';
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+    if (b < 1073741824) return (b/1048576).toFixed(1) + ' MB';
+    return (b/1073741824).toFixed(2) + ' GB';
+  }
+
+  document.getElementById('btn-edit').href = 'edit.html?id=' + datasetId;
+
+  // ── Lightbox ──
+  function openLightbox(html, title) {
+    document.getElementById('lb-content').innerHTML = html;
+    document.getElementById('lb-title').textContent = title || '';
+    document.getElementById('lightbox').classList.add('open');
+  }
+  function closeLightbox(e) {
+    if (e && e.target.id !== 'lightbox' && !e.target.classList.contains('lightbox-close')) return;
+    var lb = document.getElementById('lightbox');
+    lb.querySelectorAll('video,audio').forEach(function(el) { el.pause(); });
+    lb.classList.remove('open');
+    document.getElementById('lb-content').innerHTML = '';
+  }
+
+  // ── Load dataset ──
+  (async function() {
+    try {
+      var ds = await api.datasets.get(datasetId);
+      currentDataset = ds;
+
+      document.getElementById('ds-title').textContent = ds.name;
+      document.title = ds.name + ' — TagCast';
+      var metaEl = document.getElementById('ds-meta'); metaEl.innerHTML = '';
+      metaEl.innerHTML = '<span class="badge ' + (typeBadge[ds.type]||'badge-dark') + '">' + (typeMap[ds.type]||ds.type) + '</span>' +
+        '<span class="mono text-sm text-secondary">v' + ds.version + '</span>' +
+        '<span class="status-dot ' + (ds.status==='completed'?'success':'warning') + ' text-sm">' + (statusMap[ds.status]||ds.status) + '</span>';
+
+      document.getElementById('st-samples').textContent = (ds.sample_count||0).toLocaleString();
+      document.getElementById('st-samples-sub').textContent = (typeMap[ds.type]||ds.type) + '数据';
+      document.getElementById('st-storage').textContent = formatSize(ds.storage_size);
+      document.getElementById('st-version').textContent = 'v' + ds.version;
+      document.getElementById('st-status').textContent = statusMap[ds.status]||ds.status;
+
+      // Info table
+      var splitText = '训练 ' + ((ds.split_train||0)*100).toFixed(0) + '% · 验证 ' + ((ds.split_val||0)*100).toFixed(0) + '% · 测试 ' + ((ds.split_test||0)*100).toFixed(0) + '%';
+      var created = ds.created_at ? new Date(ds.created_at).toLocaleString('zh-CN') : '—';
+      var infoTable = document.getElementById('info-table'); infoTable.innerHTML = '';
+      [
+        ['名称', ds.name], ['描述', ds.description || '—'], ['创建时间', created], ['数据拆分', splitText],
+        ['标签', (ds.tags&&ds.tags.length) ? ds.tags.map(function(t){return '<span class="tag">'+escapeHtml(t)+'</span>';}).join('') : '—'],
+      ].forEach(function(r, i) {
+        var tr = document.createElement('tr');
+        if (i > 0) tr.style.borderTop = '1px solid var(--border)';
+        tr.innerHTML = '<td class="text-sm text-secondary" style="padding:10px 0;width:100px">' + r[0] + '</td>' +
+          '<td class="text-sm" style="padding:10px 0">' + (r[0]==='标签' ? r[1] : escapeHtml(r[1])) + '</td>';
+        infoTable.appendChild(tr);
+      });
+
+      var stats = await api.datasets.stats(datasetId);
+      document.getElementById('st-progress').textContent = stats.annotation_progress.toFixed(1) + '%';
+      document.getElementById('st-progress-sub').textContent = stats.annotated_samples + ' / ' + stats.total_samples + ' 已标注';
+      document.getElementById('st-files').textContent = stats.file_count + ' 个文件';
+
+      loadPreview();
+    } catch (err) {
+      showToast('加载失败: ' + err.message, 'error');
+      document.getElementById('ds-title').textContent = '加载失败';
+    }
+  })();
+
+  // ── Preview with pagination ──
+  async function loadPreview() {
+    if (!currentDataset) return;
+    var skip = (previewPage - 1) * previewPageSize;
+    try {
+      var result = await api.datasets.preview(datasetId, { skip: skip, limit: previewPageSize });
+      var container = document.getElementById('preview-container');
+      var totalSamples = result.total_samples || 0;
+
+      if (totalSamples === 0) {
+        container.innerHTML = '<div class="empty-state" style="padding:40px"><div class="empty-icon">📂</div><h3>暂无样本数据</h3><p class="text-sm text-secondary">上传数据文件后，样本将自动解析</p></div>';
+        document.getElementById('preview-count').textContent = '共 0 条';
+        document.getElementById('preview-pagination').innerHTML = '';
+        return;
+      }
+
+      var startIdx = skip + 1;
+      var endIdx = Math.min(skip + result.samples.length, totalSamples);
+      document.getElementById('preview-count').textContent = '第 ' + startIdx + '-' + endIdx + ' 条 / 共 ' + totalSamples + ' 条';
+
+      var type = currentDataset.type;
+      container.innerHTML = '';
+      if (type === 'text') renderTextPreview(container, result.samples, skip);
+      else if (type === 'image') renderImagePreview(container, result.samples);
+      else if (type === 'audio') renderAudioPreview(container, result.samples);
+      else if (type === 'video') renderVideoPreview(container, result.samples);
+      else renderGenericPreview(container, result.samples);
+
+      // Pagination
+      var totalPages = Math.ceil(totalSamples / previewPageSize);
+      if (totalPages > 1) {
+        Pagination(document.getElementById('preview-pagination'), {
+          current: previewPage,
+          totalPages: totalPages,
+          totalItems: totalSamples,
+          perPage: previewPageSize,
+          onPageChange: function(p) { previewPage = p; loadPreview(); }
+        });
+      } else {
+        document.getElementById('preview-pagination').innerHTML = '';
+      }
+    } catch (err) {
+      document.getElementById('preview-container').innerHTML = '<div style="padding:20px;color:var(--danger)">预览加载失败: ' + escapeHtml(err.message) + '</div>';
+    }
+  }
+
+  function renderTextPreview(container, samples, offset) {
+    samples.forEach(function(s, i) {
+      var data = s.raw_data || {};
+      var div = document.createElement('div'); div.className = 'preview-text-line';
+      var num = document.createElement('span'); num.className = 'line-num'; num.textContent = offset + i + 1;
+      div.appendChild(num);
+
+      var content = document.createElement('div'); content.style.flex = '1';
+      var keys = Object.keys(data);
+      if (keys.length === 1 && (keys[0] === 'text' || keys[0] === 'value')) {
+        content.textContent = String(data[keys[0]]);
+      } else {
+        keys.forEach(function(k, ki) {
+          if (ki > 0) content.appendChild(document.createTextNode('  |  '));
+          var lbl = document.createElement('span'); lbl.className = 'text-secondary'; lbl.textContent = k + ': ';
+          content.appendChild(lbl);
+          var val = data[k];
+          content.appendChild(document.createTextNode(typeof val === 'object' ? JSON.stringify(val) : String(val)));
+        });
+      }
+      div.appendChild(content);
+      container.appendChild(div);
+    });
+  }
+
+  function renderImagePreview(container, samples) {
+    var grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;padding:20px';
+    samples.forEach(function(s) {
+      var url = s.raw_data && s.raw_data.url ? s.raw_data.url : '';
+      var name = s.raw_data && s.raw_data.filename ? s.raw_data.filename : '#' + s.sample_index;
+      // Build authenticated URL for file access
+      var src = mediaUrl(url);
+
+      var card = document.createElement('div'); card.className = 'media-card';
+      var thumb = document.createElement('div'); thumb.className = 'media-thumb';
+      if (src) {
+        var img = document.createElement('img');
+        // Add auth token as query param for image loading
+        img.src = src;
+        img.alt = name;
+        img.onerror = function() { thumb.innerHTML = '<span style="color:var(--text-secondary);font-size:12px">加载失败</span>'; };
+        thumb.appendChild(img);
+      } else {
+        thumb.innerHTML = '<span style="color:var(--text-secondary)">无预览</span>';
+      }
+      var label = document.createElement('div'); label.className = 'media-label'; label.textContent = name;
+      card.appendChild(thumb); card.appendChild(label);
+      card.addEventListener('click', function() {
+        if (src) openLightbox('<img src="' + src + '" alt="' + escapeHtml(name) + '">', name);
+      });
+      grid.appendChild(card);
+    });
+    container.appendChild(grid);
+  }
+
+  function renderAudioPreview(container, samples) {
+    samples.forEach(function(s) {
+      var url = s.raw_data && s.raw_data.url ? s.raw_data.url : '';
+      var name = s.raw_data && s.raw_data.filename ? s.raw_data.filename : '#' + s.sample_index;
+      var src = mediaUrl(url);
+
+      var row = document.createElement('div'); row.className = 'audio-row';
+      row.innerHTML = '<div class="audio-icon">🎵</div><div style="flex:1;min-width:0"><div class="font-medium text-sm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + escapeHtml(name) + '</div><div class="text-xs text-secondary">点击播放</div></div>';
+      row.addEventListener('click', function() {
+        if (src) openLightbox('<audio controls autoplay src="' + src + '"></audio>', name);
+        else showToast('无法播放：文件路径无效', 'error');
+      });
+      container.appendChild(row);
+    });
+  }
+
+  function renderVideoPreview(container, samples) {
+    var grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;padding:20px';
+    samples.forEach(function(s) {
+      var url = s.raw_data && s.raw_data.url ? s.raw_data.url : '';
+      var name = s.raw_data && s.raw_data.filename ? s.raw_data.filename : '#' + s.sample_index;
+      var src = mediaUrl(url);
+
+      var card = document.createElement('div'); card.className = 'media-card';
+      var thumb = document.createElement('div'); thumb.className = 'media-thumb video-thumb';
+      thumb.innerHTML = '🎬';
+      var label = document.createElement('div'); label.className = 'media-label'; label.textContent = name;
+      card.appendChild(thumb); card.appendChild(label);
+      card.addEventListener('click', function() {
+        if (src) openLightbox('<video controls autoplay src="' + src + '"></video>', name);
+        else showToast('无法播放：文件路径无效', 'error');
+      });
+      grid.appendChild(card);
+    });
+    container.appendChild(grid);
+  }
+
+  function renderGenericPreview(container, samples) {
+    samples.forEach(function(s, i) {
+      var data = s.raw_data || {};
+      var name = data.filename || '#' + (i + 1);
+      var type = data.type || 'unknown';
+      var icon = type === '3d' ? '📦' : '📄';
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)';
+      row.innerHTML = '<div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:var(--gray-100);font-size:18px">' + icon + '</div>' +
+        '<div><div class="font-medium text-sm">' + escapeHtml(name) + '</div><div class="text-xs text-secondary">类型: ' + type + '（预览不支持此格式）</div></div>';
+      container.appendChild(row);
+    });
+  }
+
+  // ── Upload ──
+  document.getElementById('upload-file').addEventListener('change', async function() {
+    var files = this.files;
+    if (!files.length) return;
+    var dsType = currentDataset ? currentDataset.type : null;
+    var typeExtMap = {
+      text:['.json','.jsonl','.csv','.txt','.xlsx'], image:['.jpg','.jpeg','.png','.webp','.gif','.bmp'],
+      audio:['.wav','.mp3','.flac','.ogg','.m4a'], video:['.mp4','.mov','.avi','.mkv'],
+      '3d':['.pcd','.obj','.ply','.stl','.xyz','.fbx']
+    };
+    var allowed = dsType && typeExtMap[dsType] ? typeExtMap[dsType] : null;
+
+    for (var i = 0; i < files.length; i++) {
+      var ext = '.' + files[i].name.split('.').pop().toLowerCase();
+      if (allowed && allowed.indexOf(ext) < 0) {
+        showToast(files[i].name + ' 格式不匹配数据集类型', 'error');
+        continue;
+      }
+      try {
+        await api.datasets.upload(datasetId, files[i]);
+        showToast(files[i].name + ' 上传成功', 'success');
+      } catch (e) {
+        showToast(files[i].name + ' 上传失败: ' + e.message, 'error');
+      }
+    }
+    location.reload();
+  });
+</script>
+</body>
+</html>

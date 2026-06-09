@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>模型注册 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">模型训练 · 模型注册</div>
+        <h1 class="page-title">模型注册中心</h1>
+        <p class="page-desc">管理所有已训练模型的版本、评测结果与部署状态。</p>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid mb-32">
+      <div class="stat-card accent">
+        <div class="stat-label">注册模型</div>
+        <div class="stat-value">8</div>
+        <div class="stat-sub">共 19 个版本</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">已部署</div>
+        <div class="stat-value">3</div>
+        <div class="stat-sub">生产环境运行中</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">最新评分</div>
+        <div class="stat-value">94.2</div>
+        <div class="stat-sub">ChatGLM3-LoRA v2.1</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">API 调用量</div>
+        <div class="stat-value">12.4K</div>
+        <div class="stat-sub">过去 24 小时</div>
+      </div>
+    </div>
+
+    <!-- Model Table -->
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>模型名称</th>
+          <th>基座</th>
+          <th>最新版本</th>
+          <th>评测评分</th>
+          <th>部署状态</th>
+          <th>更新时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div class="font-semibold">ChatGLM3-LoRA 医疗QA</div>
+            <div class="text-xs text-secondary mono">MDL-2026-001</div>
+          </td>
+          <td class="text-sm mono">ChatGLM3-6B</td>
+          <td>
+            <span class="font-bold">v2.1</span>
+            <span class="text-xs text-secondary ml-auto">(共 3 版本)</span>
+          </td>
+          <td><span class="font-bold text-success">94.2</span> <span class="badge badge-green" style="margin-left:4px">通过</span></td>
+          <td><span class="status-dot success">生产环境</span></td>
+          <td class="mono text-sm">2026-05-28</td>
+          <td class="col-actions">
+            <a href="../evaluation/report.html">报告</a>
+            <a href="api-docs.html">API</a>
+            <button class="danger" onclick="confirmAction('确定要下线该模型吗？下线后 API 将停止服务。', function(){ showToast('模型已下线', 'info') })">下线</button>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="font-semibold">LLaMA3-QLoRA 客服</div>
+            <div class="text-xs text-secondary mono">MDL-2026-002</div>
+          </td>
+          <td class="text-sm mono">LLaMA3-8B</td>
+          <td>
+            <span class="font-bold">v1.3</span>
+            <span class="text-xs text-secondary">(共 4 版本)</span>
+          </td>
+          <td><span class="font-bold text-success">89.7</span> <span class="badge badge-green" style="margin-left:4px">通过</span></td>
+          <td><span class="status-dot success">生产环境</span></td>
+          <td class="mono text-sm">2026-05-25</td>
+          <td class="col-actions">
+            <a href="../evaluation/report.html">报告</a>
+            <a href="api-docs.html">API</a>
+            <button class="danger" onclick="confirmAction('确定要下线该模型吗？下线后 API 将停止服务。', function(){ showToast('模型已下线', 'info') })">下线</button>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="font-semibold">Qwen2-LoRA 产品分类</div>
+            <div class="text-xs text-secondary mono">MDL-2026-003</div>
+          </td>
+          <td class="text-sm mono">Qwen2-7B</td>
+          <td>
+            <span class="font-bold">v1.0</span>
+            <span class="text-xs text-secondary">(共 1 版本)</span>
+          </td>
+          <td><span class="text-secondary">—</span></td>
+          <td><span class="status-dot warning">训练中</span></td>
+          <td class="mono text-sm">2026-05-29</td>
+          <td class="col-actions">
+            <a href="monitor.html">监控</a>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="font-semibold">Whisper-FT 语音转写</div>
+            <div class="text-xs text-secondary mono">MDL-2026-004</div>
+          </td>
+          <td class="text-sm mono">Whisper-Large-v3</td>
+          <td>
+            <span class="font-bold">v2.0</span>
+            <span class="text-xs text-secondary">(共 2 版本)</span>
+          </td>
+          <td><span class="font-bold text-success">91.5</span> <span class="badge badge-green" style="margin-left:4px">通过</span></td>
+          <td><span class="status-dot success">生产环境</span></td>
+          <td class="mono text-sm">2026-05-20</td>
+          <td class="col-actions">
+            <a href="../evaluation/report.html">报告</a>
+            <a href="api-docs.html">API</a>
+            <button class="danger" onclick="confirmAction('确定要下线该模型吗？下线后 API 将停止服务。', function(){ showToast('模型已下线', 'info') })">下线</button>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div class="font-semibold">YOLO-FT 交通检测</div>
+            <div class="text-xs text-secondary mono">MDL-2026-005</div>
+          </td>
+          <td class="text-sm mono">YOLOv8-L</td>
+          <td>
+            <span class="font-bold">v1.2</span>
+            <span class="text-xs text-secondary">(共 3 版本)</span>
+          </td>
+          <td><span class="font-bold">87.6</span> <span class="badge badge-yellow" style="margin-left:4px">待复测</span></td>
+          <td><span class="status-dot neutral">未部署</span></td>
+          <td class="mono text-sm">2026-05-18</td>
+          <td class="col-actions">
+            <a href="../evaluation/report.html">报告</a>
+            <a href="deploy.html">部署</a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('training-models', [
+    { label: 'TagCast', href: '/' },
+    { label: '模型训练', href: '/pages/training/tasks.html' },
+    { label: '模型注册' }
+  ]);
+  Auth.loadUser();
+</script>
+</body>
+</html>

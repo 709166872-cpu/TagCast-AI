@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>项目详情 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260603d">
+  <style>
+    .member-avatar{width:38px;height:38px;border-radius:50%;background:var(--gray-800);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.82rem;flex-shrink:0}
+    .ms-dropdown{position:relative}
+    .ms-trigger{width:100%;text-align:left;padding:9px 12px;border:1px solid var(--border);background:var(--white);cursor:pointer;font-size:.85rem;display:flex;justify-content:space-between;align-items:center}
+    .ms-trigger:hover{border-color:var(--gray-400)}
+    .ms-panel{position:absolute;top:100%;left:0;right:0;z-index:50;background:var(--white);border:1px solid var(--border);box-shadow:var(--shadow-md);max-height:240px;overflow:auto;display:none;margin-top:2px}
+    .ms-panel.open{display:block}
+    .ms-option{display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;font-size:.85rem;border-bottom:1px solid var(--gray-100)}
+    .ms-option:hover{background:var(--gray-50)}
+    .ms-option input{width:16px;height:16px;cursor:pointer}
+    .assign-card{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border);margin-bottom:8px;background:var(--white);flex-wrap:wrap}
+    .assign-card .ac-main{display:flex;align-items:center;gap:10px;flex:1;min-width:160px}
+    .assign-card .ac-ctrl{display:flex;align-items:center;gap:8px}
+    .ac-count{width:90px}
+    .section-sep{border:none;border-top:2px solid var(--border);margin:24px 0}
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+
+    <div class="page-header">
+      <div class="section-label">数据标注 · 项目详情</div>
+      <div class="flex items-center gap-12">
+        <h1 class="page-title mb-0" id="pj-name">加载中...</h1>
+        <button class="btn btn-sm btn-ghost" id="btn-rename" style="display:none">✎ 重命名</button>
+      </div>
+      <div class="flex gap-8 items-center mt-8" id="pj-badges"></div>
+    </div>
+
+    <!-- Overview + Rules -->
+    <div class="grid grid-2 gap-24 mb-24">
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">概览</h3></div>
+        <div class="card-body">
+          <div class="flex justify-between mb-12"><span class="text-secondary text-sm">进度</span><span class="font-bold" id="pj-progress">—</span></div>
+          <div class="progress-bar mb-16"><div class="progress-fill" id="pj-progress-bar" style="width:0;background:var(--success)"></div></div>
+          <div class="flex justify-between mb-8"><span class="text-secondary text-sm">数据集</span><span class="mono text-sm" id="pj-dataset">—</span></div>
+          <div class="flex justify-between mb-8"><span class="text-secondary text-sm">可分配标注</span><span class="text-sm font-bold" id="pj-unassigned">—</span></div>
+          <div class="flex justify-between mb-8"><span class="text-secondary text-sm">可分配质检</span><span class="text-sm font-bold" id="pj-unreview">—</span></div>
+          <div class="flex justify-between mb-8"><span class="text-secondary text-sm">AI 辅助</span><span class="text-sm" id="pj-ai">—</span></div>
+          <div class="flex justify-between mb-8"><span class="text-secondary text-sm">创建时间</span><span class="mono text-sm" id="pj-created">—</span></div>
+          <div class="flex justify-between"><span class="text-secondary text-sm">状态</span><span class="text-sm" id="pj-status">—</span></div>
+          <div class="flex gap-12 mt-16"><a class="btn btn-primary" id="btn-workspace" href="#">进入标注工作区</a></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">标注规则</h3><span class="text-xs text-secondary">创建者可修改</span></div>
+        <div class="card-body">
+          <textarea class="form-textarea" id="rules-edit" rows="6" placeholder="写明标注规范，标注页会展示（超 4 行折叠）"></textarea>
+          <div class="flex justify-end mt-12"><button class="btn btn-sm btn-primary" id="btn-save-rules">保存规则</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========= 标注分配 ========= -->
+    <div class="card mb-24">
+      <div class="card-header"><h3 class="card-title">📝 标注分配</h3><span class="text-xs text-secondary">可分配 <b id="anno-avail">—</b> 条</span></div>
+      <div class="card-body">
+        <label class="form-label">选择标注员（可多选）</label>
+        <div class="ms-dropdown mb-12" id="dd-anno">
+          <div class="ms-trigger"><span class="ms-label">点击选择标注员…</span><span>▾</span></div>
+          <div class="ms-panel"></div>
+        </div>
+        <div id="cards-anno"><div class="text-sm text-secondary">尚未选择标注员。</div></div>
+        <div class="flex justify-between items-center mt-12 flex-wrap gap-8">
+          <div class="flex items-center gap-6" style="font-size:.85rem">
+            <span>每</span>
+            <input type="number" class="form-input" id="batch-size-input" style="width:80px;padding:5px 8px" min="10" max="9999" placeholder="9999">
+            <span>条通过一次</span>
+          </div>
+          <button class="btn btn-primary" data-action="assign-anno">分配标注任务</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========= 质检分配 ========= -->
+    <div class="card mb-24">
+      <div class="card-header"><h3 class="card-title">🔍 质检分配</h3><span class="text-xs text-secondary">待分配 <b id="review-avail">—</b> 条</span></div>
+      <div class="card-body">
+        <label class="form-label">选择质检员（可多选）</label>
+        <div class="ms-dropdown mb-12" id="dd-review">
+          <div class="ms-trigger"><span class="ms-label">点击选择质检员…</span><span>▾</span></div>
+          <div class="ms-panel"></div>
+        </div>
+        <div id="cards-review"><div class="text-sm text-secondary">尚未选择质检员。</div></div>
+        <div class="flex justify-end gap-8 mt-12">
+          <button class="btn btn-primary" data-action="assign-review">分配质检任务</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/annotation-config.js?v=20260604a"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('annotation-detail', [
+    { label: 'TagCast', href: '/' },
+    { label: '标注项目', href: 'projects.html' },
+    { label: '项目详情' }
+  ]);
+  Auth.loadUser();
+
+  var projectId = new URLSearchParams(location.search).get('id');
+  if (!projectId) showToast('缺少项目 ID', 'error');
+
+  var project = null, allUsers = [], summary = null;
+  var datasetSampleCount = 0, unreviewedCount = 0, unassignedAnnoCount = 0;
+  // Per-user aggregates derived from actual tasks (a person can be in BOTH).
+  var annoMap = {};  // uid -> {assigned, submitted_plus, reviewed}
+  var revMap = {};   // uid -> {assigned, qc_done}
+  // Two independent selection sets
+  var selAnno = {};   // uid -> true
+  var selReview = {}; // uid -> true
+
+  var statusMap = { draft:'草稿', active:'进行中', paused:'已暂停', completed:'已完成', archived:'已归档' };
+  var roleMap = { annotator:'标注员', reviewer:'审核员', super_admin:'超级管理员', admin:'管理员', algorithm_engineer:'算法工程师', project_manager:'项目经理' };
+  function userName(id) { var u = allUsers.filter(function(x){return x.id===id;})[0]; return u ? u.username : ('用户#'+id); }
+  function unassignedAnno() { return unassignedAnnoCount; }
+  function mkBadge(t,c) { var s=document.createElement('span'); s.className='badge '+(c||'badge-dark'); s.textContent=t; return s; }
+
+  /* -------- data loading -------- */
+  async function loadAll() {
+    try { allUsers = await api.users.membersSimple(); } catch(e) { allUsers=[]; }
+    project = await api.annotation.projects.get(projectId);
+
+    // assignment-summary derives annotators/reviewers from actual tasks, so the
+    // same person can appear in BOTH sections — assigning QC never removes their
+    // annotation work.
+    try { summary = await api.annotation.projects.assignmentSummary(projectId); }
+    catch(e) { summary = null; }
+    if (summary) {
+      datasetSampleCount = summary.dataset_samples || 0;
+      unassignedAnnoCount = summary.unassigned_anno || 0;
+      unreviewedCount = summary.qc_assignable || 0;
+    } else {
+      try { var ds = await api.datasets.get(project.dataset_id); datasetSampleCount = ds.sample_count||0; } catch(e) { datasetSampleCount=0; }
+      unassignedAnnoCount = Math.max(0, datasetSampleCount - (project.total_count||0));
+      unreviewedCount = 0;
+    }
+
+    annoMap = {}; revMap = {};
+    ((summary && summary.annotators) || []).forEach(function(a){ annoMap[a.user_id] = a; });
+    ((summary && summary.reviewers) || []).forEach(function(r){ revMap[r.user_id] = r; });
+
+    renderHeader(); renderOverview();
+    document.getElementById('rules-edit').value = (project.config&&project.config.rules)||project.description||'';
+    var bsVal = (project.config && project.config.batch_size) || '';
+    document.getElementById('batch-size-input').value = bsVal;
+
+    // pre-select existing annotators / reviewers (independently)
+    selAnno = {}; selReview = {};
+    Object.keys(annoMap).forEach(function(id){ selAnno[id] = true; });
+    Object.keys(revMap).forEach(function(id){ selReview[id] = true; });
+    renderSection('anno'); renderSection('review');
+  }
+
+  function renderHeader() {
+    document.getElementById('pj-name').textContent = project.name;
+    document.getElementById('btn-rename').style.display = '';
+    var badges = document.getElementById('pj-badges'); badges.innerHTML = '';
+    if (project.modality) badges.appendChild(mkBadge(ANNO.modalityMeta(project.modality).label,'badge-dark'));
+    if (project.annotation_method) badges.appendChild(mkBadge(ANNO.meta(project.annotation_method).label,ANNO.meta(project.annotation_method).badge));
+    badges.appendChild(mkBadge('ID '+project.id,'badge-blue'));
+  }
+
+  function renderOverview() {
+    var pct = project.total_count>0 ? Math.round((project.progress_count||0)/project.total_count*100) : 0;
+    document.getElementById('pj-progress').textContent = (project.progress_count||0)+' / '+(project.total_count||0)+' ('+pct+'%)';
+    document.getElementById('pj-progress-bar').style.width = Math.min(pct,100)+'%';
+    document.getElementById('pj-dataset').textContent = '#'+project.dataset_id+' · '+datasetSampleCount+' 样本';
+    document.getElementById('pj-unassigned').textContent = unassignedAnno()+' 条';
+    document.getElementById('pj-unreview').textContent = unreviewedCount+' 条';
+    document.getElementById('pj-ai').textContent = project.ai_assist ? '已开启' : '关闭';
+    document.getElementById('pj-created').textContent = formatDateTime(project.created_at);
+    document.getElementById('pj-status').textContent = statusMap[project.status]||project.status;
+    document.getElementById('btn-workspace').href = 'workspace.html?project_id='+project.id;
+    document.getElementById('anno-avail').textContent = unassignedAnno();
+    document.getElementById('review-avail').textContent = unreviewedCount;
+  }
+
+  /* -------- rename -------- */
+  document.getElementById('btn-rename').addEventListener('click', function () {
+    var h1 = document.getElementById('pj-name'), current = project.name;
+    var input = document.createElement('input'); input.className='form-input'; input.value=current; input.style.maxWidth='360px';
+    var save = document.createElement('button'); save.className='btn btn-sm btn-primary'; save.textContent='保存';
+    var cancel = document.createElement('button'); cancel.className='btn btn-sm btn-ghost'; cancel.textContent='取消';
+    var wrap = document.createElement('div'); wrap.className='flex items-center gap-8';
+    wrap.appendChild(input); wrap.appendChild(save); wrap.appendChild(cancel);
+    h1.style.display='none'; document.getElementById('btn-rename').style.display='none';
+    h1.parentNode.appendChild(wrap); input.focus();
+    function finish() { wrap.remove(); h1.style.display=''; document.getElementById('btn-rename').style.display=''; }
+    cancel.addEventListener('click', finish);
+    save.addEventListener('click', async function () {
+      var name=input.value.trim(); if(!name) return showToast('名称不能为空','error');
+      try { await api.annotation.projects.update(projectId,{name:name}); project.name=name; h1.textContent=name; finish(); showToast('已重命名','success'); }
+      catch(e) { showToast('重命名失败: '+e.message,'error'); }
+    });
+    input.addEventListener('keydown', function(e){if(e.key==='Enter')save.click();if(e.key==='Escape')finish();});
+  });
+
+  /* -------- generic multi-select + cards section -------- */
+  function renderSection(type) {
+    var isAnno = type === 'anno';
+    var sel = isAnno ? selAnno : selReview;
+    var ddId = isAnno ? 'dd-anno' : 'dd-review';
+    var cardsId = isAnno ? 'cards-anno' : 'cards-review';
+    var label = isAnno ? '标注员' : '质检员';
+    var memberRole = isAnno ? 'annotator' : 'reviewer';
+
+    // dropdown
+    var panel = document.querySelector('#'+ddId+' .ms-panel');
+    panel.innerHTML = '';
+    allUsers.forEach(function(u) {
+      var opt = document.createElement('label'); opt.className = 'ms-option';
+      var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !!sel[u.id];
+      cb.addEventListener('change', function(e) {
+        e.stopPropagation();
+        if (cb.checked) sel[u.id] = true; else delete sel[u.id];
+        renderCards(type);
+      });
+      var sp = document.createElement('span'); sp.textContent = u.username + ' (' + (roleMap[u.role]||u.role) + ')';
+      opt.appendChild(cb); opt.appendChild(sp);
+      opt.addEventListener('click', function(e){e.stopPropagation();}); // keep open
+      panel.appendChild(opt);
+    });
+    if (!allUsers.length) panel.innerHTML = '<div class="ms-option text-secondary">无可选成员</div>';
+
+    // trigger text
+    var n = Object.keys(sel).length;
+    document.querySelector('#'+ddId+' .ms-label').textContent = n ? ('已选 '+n+' 名'+label) : ('点击选择'+label+'…');
+
+    renderCards(type);
+  }
+
+  function renderCards(type) {
+    var isAnno = type === 'anno';
+    var sel = isAnno ? selAnno : selReview;
+    var box = document.getElementById(isAnno ? 'cards-anno' : 'cards-review');
+    var ids = Object.keys(sel).map(Number);
+
+    // update trigger text
+    var ddId = isAnno ? 'dd-anno' : 'dd-review';
+    var label = isAnno ? '标注员' : '质检员';
+    document.querySelector('#'+ddId+' .ms-label').textContent = ids.length ? ('已选 '+ids.length+' 名'+label) : ('点击选择'+label+'…');
+
+    if (!ids.length) { box.innerHTML = '<div class="text-sm text-secondary">尚未选择'+label+'。</div>'; return; }
+    box.innerHTML = '';
+    ids.forEach(function(uid) {
+      var rec = isAnno ? annoMap[uid] : revMap[uid];
+      var name = userName(uid);
+      var card = document.createElement('div'); card.className = 'assign-card'; card.dataset.userId = uid;
+
+      var main = document.createElement('div'); main.className = 'ac-main';
+      var av = document.createElement('div'); av.className = 'member-avatar'; av.textContent = name.substring(0,2).toUpperCase();
+      var info = document.createElement('div');
+      var stat = rec
+        ? (isAnno ? ('已分配 '+(rec.assigned||0)+' · 完成 '+(rec.reviewed||0))
+                  : ('已分配 '+(rec.assigned||0)+' · 质检完成 '+(rec.qc_done||0)))
+        : '尚未分配';
+      info.innerHTML = '<div class="font-medium">'+escapeHtml(name)+'</div>' +
+        '<div class="text-xs text-secondary">'+escapeHtml(stat)+'</div>';
+      main.appendChild(av); main.appendChild(info);
+
+      var ctrl = document.createElement('div'); ctrl.className = 'ac-ctrl';
+      // "分配 [  ] 条数据" with label outside
+      var countWrap = document.createElement('span');
+      countWrap.style.cssText = 'display:flex;align-items:center;gap:4px;font-size:.85rem';
+      countWrap.appendChild(document.createTextNode('分配'));
+      var countInput = document.createElement('input');
+      countInput.className = 'form-input ac-count'; countInput.type = 'number'; countInput.min = '0';
+      countInput.style.cssText = 'width:80px;padding:5px 8px;text-align:center'; countInput.dataset.count = '1';
+      countWrap.appendChild(countInput);
+      countWrap.appendChild(document.createTextNode('条'));
+      // QC section: "抽检 [  ] %" with label outside
+      var rateWrap = null;
+      if (!isAnno) {
+        rateWrap = document.createElement('span');
+        rateWrap.style.cssText = 'display:flex;align-items:center;gap:4px;font-size:.85rem';
+        rateWrap.appendChild(document.createTextNode('抽检'));
+        var rateInput = document.createElement('input');
+        rateInput.className = 'form-input'; rateInput.type = 'number'; rateInput.min = '5'; rateInput.max = '100';
+        rateInput.style.cssText = 'width:60px;padding:5px 8px;text-align:center'; rateInput.dataset.rate = '1';
+        rateInput.value = '100';
+        rateWrap.appendChild(rateInput);
+        rateWrap.appendChild(document.createTextNode('%'));
+      }
+      var del = document.createElement('button'); del.className = 'btn btn-sm btn-ghost danger'; del.textContent = '删除';
+      del.addEventListener('click', function() { removeMember(uid, !!rec, type); });
+      ctrl.appendChild(countWrap);
+      if (rateWrap) ctrl.appendChild(rateWrap);
+      ctrl.appendChild(del);
+      card.appendChild(main); card.appendChild(ctrl);
+      box.appendChild(card);
+    });
+  }
+
+  async function removeMember(uid, isExisting, type) {
+    var sel = type === 'anno' ? selAnno : selReview;
+    if (!isExisting) { delete sel[uid]; renderSection(type); return; }
+    if (type === 'review') {
+      // Only retract their QC assignment (clear reviewer_id); annotation tasks untouched.
+      confirmAction('确定取消 '+userName(uid)+' 的质检分配吗？其尚未质检的任务将被收回，不影响其标注任务。', async function() {
+        try {
+          await api.annotation.projects.removeReviewer(projectId, uid);
+          delete sel[uid]; showToast('已取消质检分配','success'); await loadAll();
+        } catch(e) { showToast('失败: '+e.message,'error'); }
+      });
+    } else {
+      confirmAction('确定移出标注员 '+userName(uid)+' 吗？其标注任务将被删除。', async function() {
+        try {
+          await api.annotation.projects.removeMember(projectId, uid);
+          delete sel[uid]; showToast('已移出','success'); await loadAll();
+        } catch(e) { showToast('失败: '+e.message,'error'); }
+      });
+    }
+  }
+
+  /* -------- dropdown open/close -------- */
+  document.querySelectorAll('.ms-dropdown .ms-trigger').forEach(function(trig) {
+    trig.addEventListener('click', function(e) {
+      e.stopPropagation();
+      var panel = trig.parentNode.querySelector('.ms-panel');
+      // close all other panels first
+      document.querySelectorAll('.ms-panel.open').forEach(function(p){if(p!==panel)p.classList.remove('open');});
+      panel.classList.toggle('open');
+    });
+  });
+  document.addEventListener('click', function() {
+    document.querySelectorAll('.ms-panel.open').forEach(function(p){p.classList.remove('open');});
+  });
+
+  /* -------- collect card data -------- */
+  function collectCards(type) {
+    var containerId = type === 'anno' ? 'cards-anno' : 'cards-review';
+    var role = type === 'anno' ? 'annotator' : 'reviewer';
+    var assignments = [];
+    document.querySelectorAll('#'+containerId+' .assign-card').forEach(function(card) {
+      var uid = parseInt(card.dataset.userId);
+      var count = parseInt(card.querySelector('[data-count]').value) || 0;
+      var spec = { user_id: uid, count: count, role: role };
+      var rateEl = card.querySelector('[data-rate]');
+      if (rateEl) {
+        var rate = parseInt(rateEl.value);
+        if (rate && rate >= 5 && rate <= 100) spec.sample_rate = rate;
+      }
+      assignments.push(spec);
+    });
+    return assignments;
+  }
+
+  /* -------- assign annotators -------- */
+  document.querySelector('[data-action="assign-anno"]').addEventListener('click', async function() {
+    var assignments = collectCards('anno');
+    if (!assignments.length) return showToast('请先选择标注员','error');
+    var total = assignments.reduce(function(s,a){return s+a.count;}, 0);
+    if (total === 0 && !confirm('分配条数为 0，仅添加成员？')) return;
+    if (total > unassignedAnno() && !confirm('请求 '+total+' 条，但仅剩 '+unassignedAnno()+' 条，将按可用量分配。继续？')) return;
+    // Save batch_size to project config
+    var bsInput = document.getElementById('batch-size-input');
+    var bsVal = parseInt(bsInput.value) || 9999;
+    if (bsVal < 10) bsVal = 10;
+    var config = Object.assign({}, project.config||{}, {batch_size: bsVal});
+    try { await api.annotation.projects.update(projectId, {config:config}); project.config = config; } catch(e) {}
+
+    var btn = this; btn.disabled = true; btn.textContent = '分配中...';
+    try {
+      var res = await api.annotation.projects.assign(projectId, { assignments: assignments });
+      showToast(res.message||'已分配','success'); await loadAll();
+    } catch(e) { showToast('失败: '+e.message,'error'); }
+    btn.disabled = false; btn.textContent = '分配标注任务';
+  });
+
+  /* -------- assign reviewers -------- */
+  document.querySelector('[data-action="assign-review"]').addEventListener('click', async function() {
+    var assignments = collectCards('review');
+    if (!assignments.length) return showToast('请先选择质检员','error');
+    var total = assignments.reduce(function(s,a){return s+a.count;}, 0);
+    if (total === 0) return showToast('请填写分配条数','error');
+    if (total > unreviewedCount && !confirm('请求 '+total+' 条，但仅有 '+unreviewedCount+' 条待质检。将按可用量分配，继续？')) return;
+    var btn = this; btn.disabled = true; btn.textContent = '分配中...';
+    try {
+      var res = await api.annotation.projects.assignReviewers(projectId, { assignments: assignments });
+      showToast(res.message||'已分配','success'); await loadAll();
+    } catch(e) { showToast('失败: '+e.message,'error'); }
+    btn.disabled = false; btn.textContent = '分配质检任务';
+  });
+
+  /* (random buttons removed — sampling rate handles randomness in assign-reviewers) */
+
+  /* -------- save rules -------- */
+  document.getElementById('btn-save-rules').addEventListener('click', async function() {
+    var rules = document.getElementById('rules-edit').value.trim();
+    var config = Object.assign({}, project.config||{}, {rules:rules});
+    try {
+      await api.annotation.projects.update(projectId, {config:config, description:rules});
+      project.config = config; showToast('规则已保存','success');
+    } catch(e) { showToast('保存失败: '+e.message,'error'); }
+  });
+
+  loadAll();
+</script>
+</body>
+</html>

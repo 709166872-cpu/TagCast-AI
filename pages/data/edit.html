@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>编辑数据集 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="page-header">
+      <div class="section-label">数据管理 · 编辑</div>
+      <h1 class="page-title" id="page-title">编辑数据集</h1>
+      <div class="flex gap-8 items-center mt-8" id="edit-meta"></div>
+    </div>
+
+    <!-- Edit Form -->
+    <div class="card mb-32">
+      <div class="card-body" id="edit-form">
+        <div class="form-row">
+          <div class="form-group" data-field="name">
+            <label class="form-label" for="ds-name">数据集名称</label>
+            <input class="form-input" type="text" id="ds-name" name="name" placeholder="输入数据集名称">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="ds-type">数据类型</label>
+            <select class="form-select" id="ds-type" disabled>
+              <option value="text">文本 (Text)</option>
+              <option value="image">图像 (Image)</option>
+              <option value="audio">音频 (Audio)</option>
+              <option value="video">视频 (Video)</option>
+              <option value="3d">3D 点云 (3D)</option>
+            </select>
+            <div class="form-hint">数据类型创建后不可修改</div>
+          </div>
+        </div>
+        <div class="form-group" data-field="desc">
+          <label class="form-label" for="ds-desc">描述</label>
+          <textarea class="form-textarea" id="ds-desc" name="description" placeholder="描述该数据集的来源、用途和内容"></textarea>
+        </div>
+        <h4 class="mt-24 mb-16">数据清洗选项</h4>
+        <div class="flex flex-col gap-12">
+          <label class="form-check"><input type="checkbox" id="clean-dedup" checked> 自动去重检测</label>
+          <label class="form-check"><input type="checkbox" id="clean-format" checked> 格式校验与标准化</label>
+          <label class="form-check"><input type="checkbox" id="clean-pii"> PII 敏感信息脱敏</label>
+          <label class="form-check"><input type="checkbox" id="clean-outlier"> 异常值检测与标记</label>
+        </div>
+        <div class="form-hint mt-8">勾选后点击「执行清洗」将在后台运行清洗任务（功能开发中）</div>
+        <button class="btn btn-secondary btn-sm mt-12" id="btn-clean" disabled>执行清洗（即将推出）</button>
+
+        <h4 class="mt-24 mb-16">数据集拆分</h4>
+        <div class="form-row-3" id="split-section">
+          <div class="form-group">
+            <label class="form-label" for="split-train">训练集比例</label>
+            <input class="form-input split-input" type="number" id="split-train" name="split_train" value="80" min="0" max="100">
+            <div class="form-hint">推荐 70%-80%</div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="split-val">验证集比例</label>
+            <input class="form-input split-input" type="number" id="split-val" name="split_val" value="10" min="0" max="100">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="split-test">测试集比例</label>
+            <input class="form-input split-input" type="number" id="split-test" name="split_test" value="10" min="0" max="100">
+          </div>
+        </div>
+        <div class="split-total valid">合计: 100%</div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex justify-end gap-12">
+      <a class="btn btn-secondary" id="btn-cancel" href="list.html">取消</a>
+      <button class="btn btn-primary" id="btn-save">保存修改</button>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+
+  var datasetId = new URLSearchParams(location.search).get('id');
+  if (!datasetId) { window.location.href = 'list.html'; throw new Error('no id'); }
+
+  initAdminLayout('data-list', [
+    { label: 'TagCast', href: '/' },
+    { label: '数据管理', href: '/pages/data/list.html' },
+    { label: '编辑数据集' }
+  ]);
+  Auth.loadUser();
+
+  var typeMap = { text:'文本', image:'图像', audio:'音频', video:'视频', '3d':'3D' };
+  var typeBadge = { text:'badge-dark', image:'badge-blue', audio:'badge-green', video:'badge-yellow', '3d':'badge-gray' };
+
+  document.getElementById('btn-cancel').href = 'detail.html?id=' + datasetId;
+
+  // Load dataset and populate form
+  (async function() {
+    try {
+      var ds = await api.datasets.get(datasetId);
+
+      document.getElementById('page-title').textContent = '编辑: ' + ds.name;
+      document.title = '编辑 ' + ds.name + ' — TagCast';
+
+      var metaEl = document.getElementById('edit-meta');
+      var badge = document.createElement('span'); badge.className = 'badge ' + (typeBadge[ds.type] || 'badge-dark'); badge.textContent = typeMap[ds.type] || ds.type;
+      var ver = document.createElement('span'); ver.className = 'mono text-sm text-secondary'; ver.textContent = 'v' + ds.version;
+      metaEl.appendChild(badge); metaEl.appendChild(ver);
+
+      // Populate form fields with actual data
+      document.getElementById('ds-name').value = ds.name || '';
+      document.getElementById('ds-desc').value = ds.description || '';
+      document.getElementById('ds-type').value = ds.type || 'text';
+      document.getElementById('split-train').value = Math.round((ds.split_train || 0.7) * 100);
+      document.getElementById('split-val').value = Math.round((ds.split_val || 0.15) * 100);
+      document.getElementById('split-test').value = Math.round((ds.split_test || 0.15) * 100);
+
+      initSplitValidation(document.getElementById('split-section'));
+
+    } catch (err) {
+      showToast('加载数据集失败: ' + err.message, 'error');
+    }
+  })();
+
+  var validator = FormValidator(document.getElementById('edit-form'), {
+    name: { required: true, minLength: 2, message: '请输入数据集名称' },
+  });
+
+  document.getElementById('btn-save').addEventListener('click', async function() {
+    if (!validator.validateAll()) {
+      showToast('请修正表单中的错误', 'error');
+      return;
+    }
+
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = '保存中...';
+
+    try {
+      await api.datasets.update(datasetId, {
+        name: document.getElementById('ds-name').value.trim(),
+        description: document.getElementById('ds-desc').value.trim() || null,
+        split_train: parseInt(document.getElementById('split-train').value) / 100,
+        split_val: parseInt(document.getElementById('split-val').value) / 100,
+        split_test: parseInt(document.getElementById('split-test').value) / 100,
+      });
+      showToast('数据集更新成功！', 'success');
+      setTimeout(function() {
+        window.location.href = 'detail.html?id=' + datasetId;
+      }, 800);
+    } catch (err) {
+      showToast('保存失败: ' + err.message, 'error');
+      btn.disabled = false;
+      btn.textContent = '保存修改';
+    }
+  });
+</script>
+</body>
+</html>

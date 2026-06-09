@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>创建数据集 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260603b">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="page-header">
+      <div class="section-label">数据管理 · 创建</div>
+      <h1 class="page-title">创建数据集</h1>
+      <p class="page-desc">填写名称与数据类型，上传数据文件，完成创建。</p>
+    </div>
+
+    <h3 class="section-heading">基本配置</h3>
+    <div class="card mb-32">
+      <div class="card-body" id="create-form">
+        <div class="form-row">
+          <div class="form-group" data-field="name">
+            <label class="form-label" for="ds-name">数据集名称</label>
+            <input class="form-input" type="text" id="ds-name" name="name" placeholder="输入数据集名称">
+          </div>
+          <div class="form-group" data-field="type">
+            <label class="form-label" for="ds-type">数据类型</label>
+            <select class="form-select" id="ds-type" name="type">
+              <option value="">请选择数据类型</option>
+              <option value="text">文本 (Text)</option>
+              <option value="image">图像 (Image)</option>
+              <option value="audio">音频 (Audio)</option>
+              <option value="video">视频 (Video)</option>
+              <option value="3d">3D 点云 (3D)</option>
+            </select>
+            <div class="form-hint" id="type-hint"></div>
+          </div>
+        </div>
+        <div class="form-group" data-field="desc">
+          <label class="form-label" for="ds-desc">描述</label>
+          <textarea class="form-textarea" id="ds-desc" name="description" placeholder="描述该数据集的来源、用途和内容"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="section-heading">上传数据文件（可选，创建后也可上传）</h3>
+    <div class="card mb-32">
+      <div class="card-body upload-dropzone" id="upload-zone">
+        <div class="upload-icon">📤</div>
+        <h3 class="mb-8">选择文件上传</h3>
+        <p class="text-sm text-secondary mb-16" id="upload-hint">请先选择数据类型，再选择文件</p>
+        <input type="file" id="file-input" multiple style="display:none">
+        <button class="btn btn-secondary" id="btn-select-file">选择文件</button>
+        <div id="file-list" class="mt-16" style="text-align:left"></div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-12">
+      <a class="btn btn-secondary" href="list.html">取消</a>
+      <button class="btn btn-primary btn-arrow" id="btn-create">创建数据集</button>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('data-list', [
+    { label: 'TagCast', href: '/' },
+    { label: '数据管理', href: '/pages/data/list.html' },
+    { label: '创建数据集' }
+  ]);
+  Auth.loadUser();
+
+  var selectedFiles = [];  // accumulates across multiple file picks
+
+  var typeExtMap = {
+    text: ['.json', '.jsonl', '.csv', '.txt', '.xlsx'],
+    image: ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp'],
+    audio: ['.wav', '.mp3', '.flac', '.ogg', '.m4a'],
+    video: ['.mp4', '.mov', '.avi', '.mkv'],
+    '3d': ['.pcd', '.obj', '.ply', '.stl', '.xyz', '.fbx'],
+  };
+
+  // ── Type change → update allowed extensions ──
+  document.getElementById('ds-type').addEventListener('change', function() {
+    var type = this.value;
+    var hint = document.getElementById('type-hint');
+    var uploadHint = document.getElementById('upload-hint');
+    if (type && typeExtMap[type]) {
+      var exts = typeExtMap[type];
+      hint.textContent = '支持格式: ' + exts.join(', ');
+      uploadHint.textContent = '支持格式: ' + exts.join(', ') + '，单文件最大 100MB';
+    } else {
+      hint.textContent = '';
+      uploadHint.textContent = '请先选择数据类型，再选择文件';
+    }
+    selectedFiles = [];
+    renderFileList();
+  });
+
+  // ── File selection (additive, not replacing) ──
+  document.getElementById('btn-select-file').addEventListener('click', function() {
+    var type = document.getElementById('ds-type').value;
+    if (!type) { showToast('请先选择数据类型', 'error'); return; }
+    var input = document.getElementById('file-input');
+    input.accept = (typeExtMap[type] || []).join(',');
+    input.value = '';
+    input.click();
+  });
+
+  document.getElementById('file-input').addEventListener('change', function() {
+    var type = document.getElementById('ds-type').value;
+    var allowedExts = typeExtMap[type] || [];
+    var rejected = [];
+    Array.from(this.files).forEach(function(f) {
+      var ext = '.' + f.name.split('.').pop().toLowerCase();
+      if (allowedExts.indexOf(ext) < 0) { rejected.push(f.name); return; }
+      var dup = selectedFiles.some(function(sf) { return sf.name === f.name && sf.size === f.size; });
+      if (!dup) selectedFiles.push(f);
+    });
+    if (rejected.length > 0) showToast('格式不支持已跳过: ' + rejected.join(', '), 'error', 5000);
+    renderFileList();
+  });
+
+  function removeFile(index) { selectedFiles.splice(index, 1); renderFileList(); }
+
+  function renderFileList() {
+    var listEl = document.getElementById('file-list');
+    if (selectedFiles.length === 0) { listEl.innerHTML = ''; return; }
+    listEl.innerHTML = selectedFiles.map(function(f, i) {
+      var size = f.size < 1024*1024 ? (f.size/1024).toFixed(1) + ' KB' : (f.size/1024/1024).toFixed(1) + ' MB';
+      return '<div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;display:flex;align-items:center;justify-content:space-between">' +
+        '<div><span class="font-medium">' + escapeHtml(f.name) + '</span><span class="text-secondary ml-8">' + size + '</span></div>' +
+        '<button onclick="removeFile(' + i + ')" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:12px;font-weight:700;padding:4px 8px">删除</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  // ── Validation ──
+  var validator = FormValidator(document.getElementById('create-form'), {
+    name: { required: true, minLength: 2, message: '请输入数据集名称' },
+    type: { required: true, message: '请选择数据类型' },
+  });
+
+  // ── Create ──
+  document.getElementById('btn-create').addEventListener('click', async function() {
+    if (!validator.validateAll()) { showToast('请修正表单中的错误', 'error'); return; }
+
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = '创建中...';
+
+    try {
+      var dataset = await api.datasets.create({
+        name: document.getElementById('ds-name').value.trim(),
+        type: document.getElementById('ds-type').value,
+        description: document.getElementById('ds-desc').value.trim() || null,
+      });
+
+      var uploadOk = 0;
+      if (selectedFiles.length > 0) {
+        for (var i = 0; i < selectedFiles.length; i++) {
+          try {
+            btn.textContent = '上传 ' + (i+1) + '/' + selectedFiles.length + '...';
+            await api.datasets.upload(dataset.id, selectedFiles[i]);
+            uploadOk++;
+          } catch (e) {
+            showToast(selectedFiles[i].name + ' 上传失败: ' + e.message, 'error');
+          }
+        }
+      }
+
+      if (selectedFiles.length > 0 && uploadOk === 0) {
+        try { await api.datasets.delete(dataset.id); } catch(e) {}
+        showToast('所有文件上传失败，未创建数据集', 'error');
+        btn.disabled = false; btn.textContent = '创建数据集';
+        return;
+      }
+
+      showToast('数据集创建成功！' + (uploadOk > 0 ? ' 已上传 ' + uploadOk + ' 个文件' : ''), 'success');
+      setTimeout(function() { window.location.href = 'detail.html?id=' + dataset.id; }, 800);
+
+    } catch (err) {
+      showToast('创建失败: ' + err.message, 'error');
+      btn.disabled = false; btn.textContent = '创建数据集';
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>评测报告 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <!-- Report Header -->
+    <div class="report-header">
+      <div>
+        <div class="section-label">评测报告</div>
+        <h1 class="page-title" style="margin-bottom:8px">ChatGLM3-LoRA v2.1 综合评测</h1>
+        <div class="flex gap-8 items-center">
+          <span class="mono text-sm text-secondary">EVL-2026-015</span>
+          <span class="text-sm text-secondary">生成于 2026-05-28 08:00</span>
+        </div>
+      </div>
+      <div class="flex flex-col items-end gap-8">
+        <span class="report-badge-pass">通过</span>
+        <div class="flex gap-8">
+          <button class="btn btn-sm btn-secondary">导出 PDF</button>
+          <button class="btn btn-sm btn-secondary">分享链接</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Score Cards -->
+    <div class="stat-grid mb-32">
+      <div class="stat-card accent">
+        <div class="stat-label">综合评分</div>
+        <div class="stat-value" style="color:var(--success)">94.2</div>
+        <div class="stat-sub"><span class="stat-change up">+2.1</span> 较 v2.0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">准确性</div>
+        <div class="stat-value" style="color:var(--info)">96.8%</div>
+        <div class="stat-sub"><span class="stat-change up">+1.3%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">BLEU Score</div>
+        <div class="stat-value" style="color:#7C3AED">42.3</div>
+        <div class="stat-sub"><span class="stat-change up">+3.1</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">响应延迟</div>
+        <div class="stat-value" style="color:var(--warning)">1.2s</div>
+        <div class="stat-sub"><span class="stat-change down" style="color:var(--success)">-0.3s</span></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 gap-24 mb-32">
+      <!-- Detailed Metrics -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">详细指标</h3>
+          <span class="text-xs text-secondary">对比基线模型</span>
+        </div>
+        <div class="card-body" style="padding:0">
+          <table class="data-table" style="border:none">
+            <thead>
+              <tr>
+                <th>评测维度</th>
+                <th>基线模型</th>
+                <th>LoRA v2.1</th>
+                <th>提升</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="font-medium">准确性 (Accuracy)</td>
+                <td class="mono">91.2%</td>
+                <td class="mono font-bold">96.8%</td>
+                <td><span class="text-success font-bold">+5.6%</span></td>
+              </tr>
+              <tr>
+                <td class="font-medium">完整性 (Completeness)</td>
+                <td class="mono">85.3%</td>
+                <td class="mono font-bold">93.1%</td>
+                <td><span class="text-success font-bold">+7.8%</span></td>
+              </tr>
+              <tr>
+                <td class="font-medium">流畅性 (Fluency)</td>
+                <td class="mono">88.7%</td>
+                <td class="mono font-bold">94.5%</td>
+                <td><span class="text-success font-bold">+5.8%</span></td>
+              </tr>
+              <tr>
+                <td class="font-medium">安全性 (Safety)</td>
+                <td class="mono">90.1%</td>
+                <td class="mono font-bold">97.2%</td>
+                <td><span class="text-success font-bold">+7.1%</span></td>
+              </tr>
+              <tr>
+                <td class="font-medium">BLEU Score</td>
+                <td class="mono">35.8</td>
+                <td class="mono font-bold">42.3</td>
+                <td><span class="text-success font-bold">+6.5</span></td>
+              </tr>
+              <tr>
+                <td class="font-medium">ROUGE-L</td>
+                <td class="mono">48.2</td>
+                <td class="mono font-bold">56.7</td>
+                <td><span class="text-success font-bold">+8.5</span></td>
+              </tr>
+              <tr>
+                <td class="font-medium">BERTScore (F1)</td>
+                <td class="mono">0.871</td>
+                <td class="mono font-bold">0.923</td>
+                <td><span class="text-success font-bold">+0.052</span></td>
+              </tr>
+              <tr>
+                <td class="font-medium">平均延迟</td>
+                <td class="mono">1.8s</td>
+                <td class="mono font-bold">1.2s</td>
+                <td><span class="text-success font-bold">-33%</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Radar + Summary -->
+      <div>
+        <div class="card mb-24">
+          <div class="card-header">
+            <h3 class="card-title">能力雷达图</h3>
+          </div>
+          <div class="card-body" style="display:flex;justify-content:center">
+            <div class="radar-chart">
+              <svg viewBox="0 0 200 200" width="240" height="240">
+                <!-- Radar grid -->
+                <polygon points="100,20 168,60 168,140 100,180 32,140 32,60" fill="none" stroke="#E8E8E8" stroke-width="1"/>
+                <polygon points="100,40 152,70 152,130 100,160 48,130 48,70" fill="none" stroke="#E8E8E8" stroke-width="1"/>
+                <polygon points="100,60 136,80 136,120 100,140 64,120 64,80" fill="none" stroke="#E8E8E8" stroke-width="1"/>
+                <!-- Axes -->
+                <line x1="100" y1="20" x2="100" y2="180" stroke="#E8E8E8" stroke-width="0.5"/>
+                <line x1="32" y1="60" x2="168" y2="140" stroke="#E8E8E8" stroke-width="0.5"/>
+                <line x1="32" y1="140" x2="168" y2="60" stroke="#E8E8E8" stroke-width="0.5"/>
+                <!-- Data -->
+                <polygon points="100,24 164,62 160,136 100,168 40,132 38,65" fill="rgba(230,0,18,0.1)" stroke="#E60012" stroke-width="2"/>
+                <!-- Labels -->
+                <text x="100" y="14" text-anchor="middle" fill="#525252" font-size="9" font-weight="600">准确性</text>
+                <text x="176" y="58" fill="#525252" font-size="9" font-weight="600">完整性</text>
+                <text x="176" y="146" fill="#525252" font-size="9" font-weight="600">流畅性</text>
+                <text x="100" y="196" text-anchor="middle" fill="#525252" font-size="9" font-weight="600">安全性</text>
+                <text x="18" y="146" fill="#525252" font-size="9" font-weight="600">BLEU</text>
+                <text x="18" y="58" fill="#525252" font-size="9" font-weight="600">ROUGE</text>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">评测摘要</h3>
+          </div>
+          <div class="card-body">
+            <div class="text-sm" style="line-height:1.8;color:var(--text-secondary)">
+              <p class="mb-12">ChatGLM3-LoRA v2.1 在<strong style="color:var(--text)">所有评测维度</strong>上均优于基线模型，综合评分 94.2（+2.1）。</p>
+              <p class="mb-12"><strong style="color:var(--text)">显著提升：</strong>完整性 +7.8%，安全性 +7.1%。v2.3 数据集的质量修正显著提升了模型在医疗回答完整性和安全性上的表现。</p>
+              <p><strong style="color:var(--text)">建议：</strong>评测通过，建议部署至生产环境替换 v2.0。需持续监控线上表现，特别关注妇科和儿科场景的回答质量。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Human Evaluation -->
+    <div class="card mb-32">
+      <div class="card-header">
+        <h3 class="card-title">人工盲评结果</h3>
+        <span class="text-xs text-secondary">3 位评测员 · 100 样本 · 盲评</span>
+      </div>
+      <div class="card-body" style="padding:0">
+        <table class="data-table" style="border:none">
+          <thead>
+            <tr>
+              <th>评测员</th>
+              <th>评测样本数</th>
+              <th>平均评分</th>
+              <th>优秀 (5分)</th>
+              <th>良好 (4分)</th>
+              <th>一般 (3分)</th>
+              <th>较差 (≤2分)</th>
+              <th>评测时间</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="font-medium">评测员 A (匿名)</td>
+              <td class="mono">100</td>
+              <td class="mono font-bold text-success">4.7</td>
+              <td class="mono">72</td>
+              <td class="mono">24</td>
+              <td class="mono">3</td>
+              <td class="mono">1</td>
+              <td class="mono text-sm">4.2h</td>
+            </tr>
+            <tr>
+              <td class="font-medium">评测员 B (匿名)</td>
+              <td class="mono">100</td>
+              <td class="mono font-bold text-success">4.5</td>
+              <td class="mono">65</td>
+              <td class="mono">28</td>
+              <td class="mono">5</td>
+              <td class="mono">2</td>
+              <td class="mono text-sm">3.8h</td>
+            </tr>
+            <tr>
+              <td class="font-medium">评测员 C (匿名)</td>
+              <td class="mono">100</td>
+              <td class="mono font-bold text-success">4.6</td>
+              <td class="mono">68</td>
+              <td class="mono">27</td>
+              <td class="mono">4</td>
+              <td class="mono">1</td>
+              <td class="mono text-sm">4.5h</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer">
+        <span class="text-sm"><strong>评测员间一致性 (Fleiss' Kappa):</strong> <span class="mono font-bold">0.82</span> — 高一致性</span>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-12">
+      <a class="btn btn-secondary" href="tasks.html">返回列表</a>
+      <button class="btn btn-secondary" onclick="showToast('PDF 报告生成中，完成后将自动下载', 'success')">导出 PDF</button>
+      <a class="btn btn-primary" href="compare.html">进入模型对比</a>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('eval-tasks', [
+    { label: 'TagCast', href: '/' },
+    { label: '模型评测', href: '/pages/evaluation/tasks.html' },
+    { label: '评测报告' }
+  ]);
+  Auth.loadUser();
+</script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>部署模型 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="page-header">
+      <div class="section-label">模型训练 · 部署</div>
+      <h1 class="page-title">部署模型</h1>
+      <p class="page-desc">将训练完成的模型部署为 API 服务，配置部署参数。</p>
+    </div>
+
+    <!-- Model Info Card -->
+    <div class="card mb-32">
+      <div class="card-header">
+        <h3 class="card-title">模型信息</h3>
+      </div>
+      <div class="card-body">
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-label">模型名称</div>
+            <div class="stat-value" style="font-size:1.2rem">YOLO-FT 交通检测</div>
+            <div class="stat-sub mono">MDL-2026-005</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">基座模型</div>
+            <div class="stat-value" style="font-size:1.2rem">YOLOv8-L</div>
+            <div class="stat-sub">目标检测</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">训练方式</div>
+            <div class="stat-value" style="font-size:1.2rem">Full FT</div>
+            <div class="stat-sub">v1.2 · 完全微调</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">评测评分</div>
+            <div class="stat-value" style="font-size:1.2rem">87.6</div>
+            <div class="stat-sub"><span class="badge badge-yellow">待复测</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Deploy Config -->
+    <div class="grid grid-2 gap-24 mb-32">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">部署配置</h3>
+        </div>
+        <div class="card-body" id="deploy-form">
+          <div class="form-group" data-field="env">
+            <label class="form-label">部署环境</label>
+            <select class="form-select" id="deploy-env">
+              <option value="">请选择部署环境</option>
+              <option value="test">测试环境</option>
+              <option value="staging">预发布环境</option>
+              <option value="production">生产环境</option>
+            </select>
+          </div>
+          <div class="form-group" data-field="instance">
+            <label class="form-label">实例规格</label>
+            <select class="form-select" id="deploy-instance">
+              <option value="">请选择实例规格</option>
+              <option value="cpu-4c8g">CPU · 4核 8G</option>
+              <option value="gpu-t4">GPU · NVIDIA T4 · 16G 显存</option>
+              <option value="gpu-a10">GPU · NVIDIA A10 · 24G 显存</option>
+              <option value="gpu-a100">GPU · NVIDIA A100 · 80G 显存</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="deploy-replicas">实例副本数</label>
+              <input class="form-input" type="number" id="deploy-replicas" value="1" min="1" max="10">
+              <div class="form-hint">多副本可提升并发处理能力</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="deploy-concurrency">单实例并发限制</label>
+              <input class="form-input" type="number" id="deploy-concurrency" value="10" min="1" max="100">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="deploy-timeout">请求超时 (秒)</label>
+              <input class="form-input" type="number" id="deploy-timeout" value="30" min="5" max="300">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="deploy-max-batch">最大 Batch Size</label>
+              <input class="form-input" type="number" id="deploy-max-batch" value="8" min="1" max="64">
+            </div>
+          </div>
+          <div class="flex flex-col gap-12 mt-16">
+            <label class="form-check"><input type="checkbox" checked> 启用请求日志记录</label>
+            <label class="form-check"><input type="checkbox" checked> 启用健康检查 (Health Check)</label>
+            <label class="form-check"><input type="checkbox"> 启用自动伸缩 (Auto Scaling)</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">API 配置预览</h3>
+        </div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">API Endpoint</label>
+            <div class="flex gap-8 items-center">
+              <input class="form-input mono" type="text" value="https://api.tagcast.ai/v1/models/mdl-2026-005/predict" readonly style="font-size:.8rem">
+              <button class="btn btn-sm btn-ghost" onclick="copyEndpoint()">复制</button>
+            </div>
+          </div>
+          <div class="form-group mt-16">
+            <label class="form-label">认证方式</label>
+            <div class="text-sm">Bearer Token (API Key)</div>
+          </div>
+          <div class="form-group mt-16">
+            <label class="form-label">请求示例</label>
+            <div class="log-viewer" style="font-size:.75rem;max-height:200px">
+              <div>curl -X POST \</div>
+              <div>&nbsp;&nbsp;https://api.tagcast.ai/v1/models/mdl-2026-005/predict \</div>
+              <div>&nbsp;&nbsp;-H "Authorization: Bearer YOUR_API_KEY" \</div>
+              <div>&nbsp;&nbsp;-H "Content-Type: application/json" \</div>
+              <div>&nbsp;&nbsp;-d '{"image_url": "https://example.com/image.jpg"}'</div>
+            </div>
+          </div>
+          <div class="form-group mt-16">
+            <label class="form-label">响应示例</label>
+            <div class="log-viewer" style="font-size:.75rem;max-height:200px">
+              <div>{</div>
+              <div>&nbsp;&nbsp;"predictions": [</div>
+              <div>&nbsp;&nbsp;&nbsp;&nbsp;{"class": "car", "confidence": 0.95,</div>
+              <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"bbox": [120, 80, 340, 260]},</div>
+              <div>&nbsp;&nbsp;&nbsp;&nbsp;{"class": "person", "confidence": 0.87,</div>
+              <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"bbox": [400, 100, 480, 350]}</div>
+              <div>&nbsp;&nbsp;],</div>
+              <div>&nbsp;&nbsp;"latency_ms": 42</div>
+              <div>}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex justify-end gap-12">
+      <a class="btn btn-secondary" href="models.html">取消</a>
+      <button class="btn btn-primary" id="btn-deploy">确认部署</button>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('training-models', [
+    { label: 'TagCast', href: '/' },
+    { label: '模型训练', href: 'tasks.html' },
+    { label: '模型注册', href: 'models.html' },
+    { label: '部署模型' }
+  ]);
+  Auth.loadUser();
+
+  var deployValidator = FormValidator(document.getElementById('deploy-form'), {
+    env: { required: true, message: '请选择部署环境' },
+    instance: { required: true, message: '请选择实例规格' },
+  });
+
+  document.getElementById('btn-deploy').addEventListener('click', function() {
+    if (deployValidator.validateAll()) {
+      var env = document.getElementById('deploy-env');
+      var envText = env.options[env.selectedIndex].text;
+      confirmAction('确定将模型部署到「' + envText + '」吗？', function() {
+        withLoading(document.getElementById('btn-deploy'), function() {
+          showToast('模型部署成功！API 端点已生成', 'success');
+          setTimeout(function() { window.location.href = 'api-docs.html'; }, 1500);
+        });
+      });
+    } else {
+      showToast('请修正表单中的错误', 'error');
+    }
+  });
+
+  function copyEndpoint() {
+    var input = document.querySelector('.mono[readonly]');
+    navigator.clipboard.writeText(input.value).then(function() {
+      showToast('API 地址已复制', 'success', 1500);
+    });
+  }
+</script>
+</body>
+</html>

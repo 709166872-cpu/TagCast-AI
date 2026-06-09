@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>运营数据 — Super Admin — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label" style="color:#7C3AED">运营数据</div>
+        <h1 class="page-title">平台运营分析</h1>
+        <p class="page-desc">用户活跃度、标注效率和资源使用情况分析。</p>
+      </div>
+      <div class="page-actions">
+        <select class="filter-select" id="f-days">
+          <option value="7" selected>近 7 天</option>
+          <option value="14">近 14 天</option>
+          <option value="30">近 30 天</option>
+          <option value="90">近 90 天</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="stat-grid mb-32">
+      <div class="stat-card accent" style="border-left-color:#7C3AED">
+        <div class="stat-label">新增用户</div>
+        <div class="stat-value" id="s-new-users">—</div>
+        <div class="stat-sub" id="s-period">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">提交标注</div>
+        <div class="stat-value" id="s-annotations">—</div>
+        <div class="stat-sub" id="s-period2">—</div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 gap-24 mb-32">
+      <div class="card">
+        <div class="card-header"><div class="card-title">标注效率 TOP 10</div></div>
+        <div class="card-body" id="top-annotators">
+          <div class="skeleton skeleton-card"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">团队存储 TOP 10</div></div>
+        <div class="card-body" id="top-storage">
+          <div class="skeleton skeleton-card"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/super-admin.js?v=20260602a"></script>
+<script>
+(function() {
+  SuperAdmin.initLayout('sa-analytics');
+  SuperAdmin.setPageTitle('运营数据');
+
+  async function load() {
+    var days = document.getElementById('f-days').value;
+    try {
+      var data = await SuperAdmin.apiGet('/analytics?days=' + days);
+      document.getElementById('s-new-users').textContent = formatNumber(data.new_users);
+      document.getElementById('s-period').textContent = '近 ' + data.period_days + ' 天';
+      document.getElementById('s-annotations').textContent = formatNumber(data.annotations_in_period);
+      document.getElementById('s-period2').textContent = '近 ' + data.period_days + ' 天';
+
+      // Top annotators
+      if (data.top_annotators.length === 0) {
+        document.getElementById('top-annotators').innerHTML = '<div class="text-secondary text-sm">暂无数据</div>';
+      } else {
+        var html = '';
+        data.top_annotators.forEach(function(a, i) {
+          html += '<div class="metric-row"><span class="metric-label"><span class="badge badge-dark mr-8" style="min-width:24px;justify-content:center">' + (i+1) + '</span>' + escapeHtml(a.username) + '</span><span class="metric-value">' + a.completed + '</span></div>';
+        });
+        document.getElementById('top-annotators').innerHTML = html;
+      }
+
+      // Top storage
+      if (data.top_teams_by_storage.length === 0) {
+        document.getElementById('top-storage').innerHTML = '<div class="text-secondary text-sm">暂无数据</div>';
+      } else {
+        var html2 = '';
+        data.top_teams_by_storage.forEach(function(t, i) {
+          html2 += '<div class="metric-row"><span class="metric-label"><span class="badge badge-dark mr-8" style="min-width:24px;justify-content:center">' + (i+1) + '</span>' + escapeHtml(t.team) + '</span><span class="metric-value">' + SuperAdmin.formatBytes(t.storage_bytes) + '</span></div>';
+        });
+        document.getElementById('top-storage').innerHTML = html2;
+      }
+    } catch (e) { showToast('加载数据失败: ' + e.message, 'error'); }
+  }
+
+  document.getElementById('f-days').addEventListener('change', load);
+  load();
+})();
+</script>
+</body>
+</html>

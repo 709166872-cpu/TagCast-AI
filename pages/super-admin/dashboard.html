@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>平台总览 — Super Admin — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+
+    <div class="page-header mb-32">
+      <div class="section-label" style="color:#7C3AED">超级管理员</div>
+      <h1 class="page-title">平台总览</h1>
+      <p class="page-desc">全平台运行数据概览，实时掌握系统关键指标。</p>
+    </div>
+
+    <div class="stat-grid mb-32" id="stats-grid">
+      <div class="stat-card accent" style="border-left-color:#7C3AED">
+        <div class="stat-label">总用户数</div>
+        <div class="stat-value" id="s-users">—</div>
+        <div class="stat-sub" id="s-users-active">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">活跃项目</div>
+        <div class="stat-value" id="s-projects">—</div>
+        <div class="stat-sub">标注项目</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">今日标注</div>
+        <div class="stat-value" id="s-today">—</div>
+        <div class="stat-sub">今日提交数</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">存储用量</div>
+        <div class="stat-value" id="s-storage">—</div>
+        <div class="stat-sub">全平台</div>
+      </div>
+    </div>
+
+    <!-- Details grid -->
+    <div class="grid grid-2 gap-24 mb-32">
+
+      <!-- Role distribution -->
+      <div class="card">
+        <div class="card-header"><div class="card-title">角色分布</div></div>
+        <div class="card-body" id="role-dist">
+          <div class="skeleton skeleton-card"></div>
+        </div>
+      </div>
+
+      <!-- Quick stats -->
+      <div class="card">
+        <div class="card-header"><div class="card-title">平台数据</div></div>
+        <div class="card-body" id="platform-stats">
+          <div class="skeleton skeleton-card"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Security -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">安全概况</div></div>
+      <div class="card-body" id="security-stats">
+        <div class="skeleton skeleton-text"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/super-admin.js?v=20260602a"></script>
+<script>
+(async function() {
+  SuperAdmin.initLayout('sa-dashboard');
+  SuperAdmin.setPageTitle('平台总览');
+
+  try {
+    var data = await SuperAdmin.apiGet('/dashboard');
+
+    document.getElementById('s-users').textContent = formatNumber(data.users.total);
+    document.getElementById('s-users-active').textContent = '活跃 ' + data.users.active + ' / 今日 ' + data.users.active_24h;
+    document.getElementById('s-projects').textContent = formatNumber(data.annotation.active_projects);
+    document.getElementById('s-today').textContent = formatNumber(data.annotation.today_annotations);
+    document.getElementById('s-storage').textContent = SuperAdmin.formatBytes(data.data.storage_bytes);
+
+    // Role distribution
+    var roleNames = { super_admin:'超级管理员', admin:'管理员', algorithm_engineer:'算法工程师', annotator:'标注员', reviewer:'审核员', project_manager:'项目经理' };
+    var roleHtml = '';
+    Object.entries(data.users.role_distribution).forEach(function(entry) {
+      var role = entry[0], count = entry[1];
+      roleHtml += '<div class="metric-row"><span class="metric-label">' + (roleNames[role] || role) + '</span><span class="metric-value">' + count + '</span></div>';
+    });
+    document.getElementById('role-dist').innerHTML = roleHtml || '<div class="text-secondary">暂无数据</div>';
+
+    // Platform stats
+    var statsHtml =
+      '<div class="metric-row"><span class="metric-label">数据集</span><span class="metric-value">' + data.data.datasets + '</span></div>' +
+      '<div class="metric-row"><span class="metric-label">样本总数</span><span class="metric-value">' + formatNumber(data.data.samples) + '</span></div>' +
+      '<div class="metric-row"><span class="metric-label">标注任务</span><span class="metric-value">' + formatNumber(data.annotation.total_tasks) + '</span></div>' +
+      '<div class="metric-row"><span class="metric-label">已完成任务</span><span class="metric-value">' + formatNumber(data.annotation.completed_tasks) + '</span></div>' +
+      '<div class="metric-row"><span class="metric-label">评测任务</span><span class="metric-value">' + data.evaluation.total + '</span></div>' +
+      '<div class="metric-row"><span class="metric-label">团队数</span><span class="metric-value">' + data.teams + '</span></div>';
+    document.getElementById('platform-stats').innerHTML = statsHtml;
+
+    // Security
+    var secHtml = '<div class="flex items-center gap-16">' +
+      '<div class="status-dot ' + (data.security.denied_operations_24h > 10 ? 'warning' : 'success') + '">' +
+      '最近 24 小时拒绝操作: <strong>' + data.security.denied_operations_24h + '</strong> 次</div></div>';
+    document.getElementById('security-stats').innerHTML = secHtml;
+
+  } catch (e) {
+    showToast('加载平台数据失败: ' + e.message, 'error');
+  }
+})();
+</script>
+</body>
+</html>

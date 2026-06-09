@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>音频标注 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>.waveform{background:var(--gray-900);border:1px solid var(--border);height:120px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}.waveform svg{width:100%;height:80px}.wave-segment{position:absolute;top:0;height:100%;opacity:.15;cursor:pointer}.wave-segment:hover{opacity:.25}.wave-segment.active{opacity:.3;border-left:2px solid}.audio-controls{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--gray-50);border:1px solid var(--border);border-top:none}.audio-controls button{padding:6px 12px;font-size:.75rem;font-weight:700;border:1px solid var(--border);cursor:pointer;background:var(--white)}.audio-controls button:hover{background:var(--gray-100)}.audio-controls button.active-btn{background:var(--red);color:white;border-color:var(--red)}.transcript-row{padding:10px 0;border-bottom:1px solid var(--border);display:flex;gap:12px;font-size:.85rem}.transcript-row .ts{font-family:var(--font-mono);font-size:.72rem;color:var(--text-secondary);flex-shrink:0;padding-top:2px}.transcript-row .speaker{font-size:.7rem;font-weight:700;padding:2px 8px;height:fit-content;flex-shrink:0}</style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page" style="padding:0;display:flex;flex-direction:column;flex:1">
+    <div class="workspace-toolbar" style="padding:8px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <div class="flex items-center gap-8">
+        <a href="projects.html" class="btn btn-sm btn-ghost">← 返回</a>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <span class="font-bold text-sm">语音转写校对</span>
+        <span class="badge badge-green">音频转写</span>
+        <span class="mono text-xs text-secondary">PRJ-2026-008</span>
+      </div>
+      <div class="flex items-center gap-8">
+        <span class="text-xs text-secondary">7,000 / 8,750</span>
+        <div class="progress-bar" style="width:100px;height:4px"><div class="progress-fill" style="width:80%"></div></div>
+        <span class="text-xs font-bold">80%</span>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <button class="btn btn-sm btn-secondary">保存</button>
+        <button class="btn btn-sm btn-primary">提交审核</button>
+      </div>
+    </div>
+    <div class="workspace-layout">
+      <div class="workspace-panel">
+        <div class="workspace-panel-header"><h4>标注队列</h4><span class="text-xs text-secondary">1,750 剩余</span></div>
+        <div class="workspace-panel-body">
+          <div class="queue-item active"><span class="q-num">#7001</span><span class="q-preview">call_record_7001.wav (0:42)</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#7002</span><span class="q-preview">call_record_7002.wav (1:15)</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#7003</span><span class="q-preview">meeting_clip_7003.wav (2:30)</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#7004</span><span class="q-preview">interview_7004.wav (0:58)</span><span class="q-status flagged"></span></div>
+          <div class="queue-item"><span class="q-num">#7005</span><span class="q-preview">call_record_7005.wav (1:22)</span><span class="q-status pending"></span></div>
+        </div>
+      </div>
+      <div class="workspace-canvas">
+        <div class="workspace-toolbar">
+          <span class="text-xs font-bold uppercase" style="letter-spacing:.1em;color:var(--text-secondary)">样本 #7001</span>
+          <div style="width:1px;height:20px;background:var(--border)"></div>
+          <button class="toolbar-btn">← 上一条</button>
+          <button class="toolbar-btn">下一条 →</button>
+          <div style="width:1px;height:20px;background:var(--border)"></div>
+          <button class="toolbar-btn">🚩 标记</button>
+          <button class="toolbar-btn">跳过</button>
+        </div>
+        <div class="workspace-main" style="flex-direction:column;align-items:stretch;padding:24px;gap:16px;overflow-y:auto">
+          <!-- Waveform -->
+          <div>
+            <div class="waveform">
+              <div class="wave-segment active" style="left:5%;width:25%;background:#E60012;border-color:#E60012"></div>
+              <div class="wave-segment" style="left:32%;width:20%;background:#2563EB;border-color:#2563EB"></div>
+              <div class="wave-segment active" style="left:55%;width:30%;background:#E60012;border-color:#E60012"></div>
+              <svg viewBox="0 0 800 80" preserveAspectRatio="none">
+                <polyline points="0,40 10,35 20,25 30,38 40,20 50,42 60,30 70,15 80,35 90,40 100,38 110,25 120,40 130,35 140,20 150,30 160,40 170,38 180,22 190,35 200,40 210,42 220,30 230,18 240,35 250,40 260,38 270,28 280,40 290,35 300,25 310,15 320,35 330,40 340,38 350,25 360,40 370,42 380,30 390,20 400,35 410,40 420,38 430,22 440,35 450,40 460,42 470,28 480,15 490,35 500,40 510,38 520,25 530,40 540,35 550,20 560,30 570,40 580,38 590,22 600,35 610,40 620,42 630,30 640,18 650,35 660,40 670,38 680,28 690,40 700,35 710,25 720,38 730,40 740,42 750,35 760,30 770,38 780,40 790,40 800,40" fill="none" stroke="#16A34A" stroke-width="1.5"/>
+              </svg>
+              <div style="position:absolute;left:45%;top:0;bottom:0;width:2px;background:var(--red)"></div>
+            </div>
+            <div class="audio-controls">
+              <button class="active-btn">▶ 播放</button>
+              <button>⏸ 暂停</button>
+              <button>⏪ -5s</button>
+              <button>⏩ +5s</button>
+              <span class="mono text-xs" style="color:var(--text-secondary)">00:18 / 00:42</span>
+              <div style="flex:1"></div>
+              <span class="text-xs text-secondary">速度:</span>
+              <button>0.5×</button>
+              <button class="active-btn">1×</button>
+              <button>1.5×</button>
+            </div>
+          </div>
+          <!-- Transcript -->
+          <div>
+            <div class="flex justify-between items-center mb-8">
+              <div class="text-xs font-bold uppercase text-secondary" style="letter-spacing:.1em">转写文本校对</div>
+              <button class="btn btn-sm btn-ghost">使用 AI 转写</button>
+            </div>
+            <div style="border:1px solid var(--border);padding:16px">
+              <div class="transcript-row">
+                <span class="ts">00:00</span>
+                <span class="speaker badge badge-red">说话人 A</span>
+                <span contenteditable="true" style="flex:1;outline:none">您好，请问有什么可以帮助您的？</span>
+              </div>
+              <div class="transcript-row">
+                <span class="ts">00:03</span>
+                <span class="speaker badge badge-blue">说话人 B</span>
+                <span contenteditable="true" style="flex:1;outline:none">你好，我想咨询一下关于退货的问题。</span>
+              </div>
+              <div class="transcript-row">
+                <span class="ts">00:08</span>
+                <span class="speaker badge badge-red">说话人 A</span>
+                <span contenteditable="true" style="flex:1;outline:none">好的，请问您的订单号是多少？</span>
+              </div>
+              <div class="transcript-row">
+                <span class="ts">00:12</span>
+                <span class="speaker badge badge-blue">说话人 B</span>
+                <span contenteditable="true" style="flex:1;outline:none">我的订单号是 2026052812345。</span>
+              </div>
+              <div class="transcript-row">
+                <span class="ts">00:18</span>
+                <span class="speaker badge badge-red">说话人 A</span>
+                <span contenteditable="true" style="flex:1;outline:none;color:var(--red)">帮您查询一下，请稍等...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="workspace-panel" style="border-left:1px solid var(--border);border-right:none">
+        <div class="workspace-panel-header"><h4>AI 辅助</h4></div>
+        <div class="workspace-panel-body" style="padding:16px 20px">
+          <div class="ai-panel">
+            <div class="ai-title">AI 转写结果</div>
+            <div class="ai-suggestion">已识别 5 段对话，2 位说话人。WER 预估 3.2%。</div>
+            <div class="ai-confidence"><span>置信度</span><div class="conf-bar"><div class="conf-fill" style="width:96%"></div></div><span>96%</span></div>
+            <div class="ai-actions"><button class="ai-btn accept">采纳全部</button><button class="ai-btn">逐段审核</button></div>
+          </div>
+          <div class="divider-line"></div>
+          <h4 style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;color:var(--text-secondary)">音频信息</h4>
+          <div style="font-size:.78rem;color:var(--text-secondary);line-height:1.8">
+            <div>时长：0:42</div>
+            <div>采样率：16kHz</div>
+            <div>声道：单声道</div>
+            <div>格式：WAV</div>
+            <div>说话人数：2</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+if (!Auth.requireAuth()) throw new Error('redirect');
+initAdminLayout('annotation-projects',[{label:'TagCast',href:'/'},{label:'标注项目',href:'/pages/annotation/projects.html'},{label:'音频标注'}]);
+  Auth.loadUser();</script>
+</body>
+</html>

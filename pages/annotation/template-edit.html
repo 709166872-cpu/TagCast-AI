@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>编辑模板 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>
+    .label-row{display:flex;align-items:center;gap:12px;padding:12px 16px;border:1px solid var(--border);margin-bottom:8px;background:var(--white);transition:border-color .15s}
+    .label-row:hover{border-color:var(--gray-400)}
+    .label-color{width:24px;height:24px;border-radius:4px;cursor:pointer;border:2px solid rgba(0,0,0,.1);flex-shrink:0}
+    .label-name{flex:1;font-size:.88rem;font-weight:600}
+    .label-key{font-family:var(--font-mono);font-size:.72rem;padding:2px 8px;background:var(--gray-100);border:1px solid var(--border)}
+    .label-parent{font-size:.75rem;color:var(--gray-500)}
+    .label-actions{display:flex;gap:4px}
+    .guide-editor{border:1px solid var(--border);padding:16px;min-height:200px;font-size:.88rem;line-height:1.8}
+    .guide-toolbar{display:flex;gap:4px;padding:8px;border:1px solid var(--border);border-bottom:none;background:var(--gray-50)}
+    .guide-toolbar button{padding:4px 10px;font-size:.75rem;border:1px solid var(--border);background:white;cursor:pointer}
+    .guide-toolbar button:hover{background:var(--gray-100)}
+  </style>
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="page-header">
+      <div class="section-label">数据标注 · 模板 · 编辑</div>
+      <h1 class="page-title">编辑模板</h1>
+      <div class="flex gap-8 items-center mt-8">
+        <span class="badge badge-dark">QA 对</span>
+        <span class="mono text-sm text-secondary">TPL-001</span>
+        <span class="text-sm text-secondary">· 已用于 3 个项目</span>
+      </div>
+    </div>
+
+    <div class="grid grid-2 gap-24 mb-32">
+      <!-- Left: Basic Info + Labels -->
+      <div>
+        <!-- Basic -->
+        <div class="card mb-24">
+          <div class="card-header"><h3 class="card-title">基本信息</h3></div>
+          <div class="card-body" id="tpl-form">
+            <div class="form-group" data-field="name">
+              <label class="form-label">模板名称</label>
+              <input class="form-input" type="text" value="医疗问答标注">
+            </div>
+            <div class="form-group">
+              <label class="form-label">标注类型</label>
+              <input class="form-input" type="text" value="QA 问答对" readonly>
+              <div class="form-hint">标注类型创建后不可修改</div>
+            </div>
+            <div class="form-group" data-field="desc">
+              <label class="form-label">描述</label>
+              <textarea class="form-textarea">包含问题-回答对标注、科室分类、质量评分（准确性/完整性/安全性）三维度。</textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Labels -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">标签体系</h3>
+            <button class="btn btn-sm btn-primary" onclick="addLabel()">+ 添加标签</button>
+          </div>
+          <div class="card-body" id="label-list">
+            <div class="label-row">
+              <div class="label-color" style="background:#3B82F6" title="点击更换颜色"></div>
+              <div class="label-name">内科</div>
+              <div class="label-key">1</div>
+              <div class="label-parent">顶级标签</div>
+              <div class="label-actions">
+                <button class="btn btn-sm btn-ghost" onclick="showToast('编辑标签', 'info')">编辑</button>
+                <button class="btn btn-sm btn-ghost danger" onclick="confirmAction('确定删除此标签吗？', function(){ showToast('已删除', 'info') })">删除</button>
+              </div>
+            </div>
+            <div class="label-row">
+              <div class="label-color" style="background:#10B981"></div>
+              <div class="label-name">外科</div>
+              <div class="label-key">2</div>
+              <div class="label-parent">顶级标签</div>
+              <div class="label-actions">
+                <button class="btn btn-sm btn-ghost" onclick="showToast('编辑标签', 'info')">编辑</button>
+                <button class="btn btn-sm btn-ghost danger" onclick="confirmAction('确定删除此标签吗？', function(){ showToast('已删除', 'info') })">删除</button>
+              </div>
+            </div>
+            <div class="label-row">
+              <div class="label-color" style="background:#8B5CF6"></div>
+              <div class="label-name">神经内科</div>
+              <div class="label-key">3</div>
+              <div class="label-parent">顶级标签</div>
+              <div class="label-actions">
+                <button class="btn btn-sm btn-ghost" onclick="showToast('编辑标签', 'info')">编辑</button>
+                <button class="btn btn-sm btn-ghost danger" onclick="confirmAction('确定删除此标签吗？', function(){ showToast('已删除', 'info') })">删除</button>
+              </div>
+            </div>
+            <div class="label-row">
+              <div class="label-color" style="background:#F59E0B"></div>
+              <div class="label-name">骨科</div>
+              <div class="label-key">4</div>
+              <div class="label-parent">顶级标签</div>
+              <div class="label-actions">
+                <button class="btn btn-sm btn-ghost" onclick="showToast('编辑标签', 'info')">编辑</button>
+                <button class="btn btn-sm btn-ghost danger" onclick="confirmAction('确定删除此标签吗？', function(){ showToast('已删除', 'info') })">删除</button>
+              </div>
+            </div>
+            <div class="label-row">
+              <div class="label-color" style="background:#EC4899"></div>
+              <div class="label-name">妇产科</div>
+              <div class="label-key">5</div>
+              <div class="label-parent">顶级标签</div>
+              <div class="label-actions">
+                <button class="btn btn-sm btn-ghost" onclick="showToast('编辑标签', 'info')">编辑</button>
+                <button class="btn btn-sm btn-ghost danger" onclick="confirmAction('确定删除此标签吗？', function(){ showToast('已删除', 'info') })">删除</button>
+              </div>
+            </div>
+            <div class="label-row">
+              <div class="label-color" style="background:#06B6D4"></div>
+              <div class="label-name">儿科</div>
+              <div class="label-key">6</div>
+              <div class="label-parent">顶级标签</div>
+              <div class="label-actions">
+                <button class="btn btn-sm btn-ghost" onclick="showToast('编辑标签', 'info')">编辑</button>
+                <button class="btn btn-sm btn-ghost danger" onclick="confirmAction('确定删除此标签吗？', function(){ showToast('已删除', 'info') })">删除</button>
+              </div>
+            </div>
+            <div class="label-row">
+              <div class="label-color" style="background:#14B8A6"></div>
+              <div class="label-name">眼科</div>
+              <div class="label-key">7</div>
+              <div class="label-parent">顶级标签</div>
+              <div class="label-actions">
+                <button class="btn btn-sm btn-ghost" onclick="showToast('编辑标签', 'info')">编辑</button>
+                <button class="btn btn-sm btn-ghost danger" onclick="confirmAction('确定删除此标签吗？', function(){ showToast('已删除', 'info') })">删除</button>
+              </div>
+            </div>
+            <div class="label-row">
+              <div class="label-color" style="background:#F97316"></div>
+              <div class="label-name">内分泌科</div>
+              <div class="label-key">8</div>
+              <div class="label-parent">顶级标签</div>
+              <div class="label-actions">
+                <button class="btn btn-sm btn-ghost" onclick="showToast('编辑标签', 'info')">编辑</button>
+                <button class="btn btn-sm btn-ghost danger" onclick="confirmAction('确定删除此标签吗？', function(){ showToast('已删除', 'info') })">删除</button>
+              </div>
+            </div>
+            <div class="label-row">
+              <div class="label-color" style="background:#EF4444"></div>
+              <div class="label-name">心血管科</div>
+              <div class="label-key">9</div>
+              <div class="label-parent">顶级标签</div>
+              <div class="label-actions">
+                <button class="btn btn-sm btn-ghost" onclick="showToast('编辑标签', 'info')">编辑</button>
+                <button class="btn btn-sm btn-ghost danger" onclick="confirmAction('确定删除此标签吗？', function(){ showToast('已删除', 'info') })">删除</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Guide + Shortcuts -->
+      <div>
+        <!-- Annotation Guide -->
+        <div class="card mb-24">
+          <div class="card-header"><h3 class="card-title">标注规范</h3></div>
+          <div class="card-body">
+            <div class="guide-toolbar">
+              <button><b>B</b></button>
+              <button><i>I</i></button>
+              <button>H2</button>
+              <button>列表</button>
+              <button>链接</button>
+            </div>
+            <div class="guide-editor" contenteditable="true">
+              <p><strong>回答要求：</strong></p>
+              <ul>
+                <li>回答必须基于医学专业知识，准确可靠</li>
+                <li>语言表达清晰通俗，患者可理解</li>
+                <li>包含具体检查建议和就诊科室</li>
+                <li>不做具体诊断，只提供建议方向</li>
+                <li>涉及用药需注明"遵医嘱"</li>
+              </ul>
+              <p><strong>质量评分标准：</strong></p>
+              <ul>
+                <li>准确性 (5分)：信息是否医学准确</li>
+                <li>完整性 (5分)：是否覆盖主要检查/建议</li>
+                <li>安全性 (5分)：是否存在误导或风险建议</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shortcut Config -->
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">快捷键配置</h3></div>
+          <div class="card-body" style="padding:12px 24px">
+            <div class="flex justify-between items-center" style="padding:8px 0;font-size:.85rem;border-bottom:1px solid var(--border)">
+              <span>保存当前标注</span>
+              <span class="label-key">Ctrl+S</span>
+            </div>
+            <div class="flex justify-between items-center" style="padding:8px 0;font-size:.85rem;border-bottom:1px solid var(--border)">
+              <span>提交并下一条</span>
+              <span class="label-key">Ctrl+Enter</span>
+            </div>
+            <div class="flex justify-between items-center" style="padding:8px 0;font-size:.85rem;border-bottom:1px solid var(--border)">
+              <span>上一条</span>
+              <span class="label-key">←</span>
+            </div>
+            <div class="flex justify-between items-center" style="padding:8px 0;font-size:.85rem;border-bottom:1px solid var(--border)">
+              <span>下一条</span>
+              <span class="label-key">→</span>
+            </div>
+            <div class="flex justify-between items-center" style="padding:8px 0;font-size:.85rem;border-bottom:1px solid var(--border)">
+              <span>标记/取消标记</span>
+              <span class="label-key">F</span>
+            </div>
+            <div class="flex justify-between items-center" style="padding:8px 0;font-size:.85rem;border-bottom:1px solid var(--border)">
+              <span>跳过</span>
+              <span class="label-key">S</span>
+            </div>
+            <div class="flex justify-between items-center" style="padding:8px 0;font-size:.85rem">
+              <span>采纳 AI 建议</span>
+              <span class="label-key">A</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex justify-end gap-12">
+      <a class="btn btn-secondary" href="templates.html">取消</a>
+      <button class="btn btn-primary" id="btn-save">保存模板</button>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('annotation-templates', [
+    { label: 'TagCast', href: '/' },
+    { label: '数据标注', href: 'projects.html' },
+    { label: '标注模板', href: 'templates.html' },
+    { label: '编辑模板' }
+  ]);
+  Auth.loadUser();
+
+  function addLabel() {
+    var list = document.getElementById('label-list');
+    var count = list.querySelectorAll('.label-row').length + 1;
+    var colors = ['#3B82F6','#10B981','#8B5CF6','#F59E0B','#EC4899','#06B6D4','#14B8A6','#F97316','#EF4444','#6366F1'];
+    var row = document.createElement('div');
+    row.className = 'label-row';
+    row.innerHTML = '<div class="label-color" style="background:' + colors[count % colors.length] + '"></div>' +
+      '<input class="form-input" type="text" placeholder="输入标签名称" style="flex:1;padding:4px 8px;font-size:.85rem">' +
+      '<div class="label-key">' + (count <= 9 ? count : '-') + '</div>' +
+      '<div class="label-parent">顶级标签</div>' +
+      '<div class="label-actions"><button class="btn btn-sm btn-ghost danger" onclick="this.closest(\'.label-row\').remove()">删除</button></div>';
+    list.appendChild(row);
+    row.querySelector('input').focus();
+  }
+
+  document.getElementById('btn-save').addEventListener('click', function() {
+    confirmAction('此模板已用于 3 个项目，更新将影响这些项目的标注配置。确定保存吗？', function() {
+      withLoading(document.getElementById('btn-save'), function() {
+        showToast('模板已更新', 'success');
+        setTimeout(function() { window.location.href = 'templates.html'; }, 1200);
+      });
+    });
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>操作日志 — Super Admin — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+    <div class="page-header mb-32">
+      <div class="section-label" style="color:#7C3AED">审计日志</div>
+      <h1 class="page-title">全量操作日志</h1>
+      <p class="page-desc">所有用户的操作记录，支持多维度筛选与安全事件追踪。</p>
+    </div>
+
+    <!-- Tabs: all logs / super admin logs -->
+    <div class="tabs mb-24" data-tabs>
+      <div class="tab active" data-target="all" onclick="switchTab('all')">全部操作日志</div>
+      <div class="tab" data-target="super" onclick="switchTab('super')">超级管理员操作记录</div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar" id="filters-bar">
+      <div class="filter-group">
+        <span class="filter-label">操作类型</span>
+        <select class="filter-select" id="f-action">
+          <option value="">全部</option>
+          <option value="create">创建</option>
+          <option value="update">更新</option>
+          <option value="delete">删除</option>
+          <option value="denied">拒绝</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">资源类型</span>
+        <select class="filter-select" id="f-resource">
+          <option value="">全部</option>
+          <option value="auth">认证</option>
+          <option value="user">用户</option>
+          <option value="dataset">数据集</option>
+          <option value="annotation_project">标注项目</option>
+          <option value="annotation_task">标注任务</option>
+          <option value="evaluation">评测</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">用户 ID</span>
+        <input type="number" class="form-input" id="f-uid" placeholder="输入用户ID" style="width:120px;padding:6px 10px;font-size:.8rem">
+      </div>
+    </div>
+
+    <div id="logs-table"><div class="skeleton skeleton-card" style="height:400px"></div></div>
+    <div id="logs-pagination"></div>
+  </div>
+</div>
+
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/super-admin.js?v=20260602a"></script>
+<script>
+(function() {
+  SuperAdmin.initLayout('sa-logs');
+  SuperAdmin.setPageTitle('操作日志');
+
+  var currentTab = 'all';
+  var currentPage = 1, pageSize = 50;
+
+  window.switchTab = function(tab) {
+    currentTab = tab;
+    currentPage = 1;
+    document.querySelectorAll('.tab').forEach(function(t) {
+      t.classList.toggle('active', t.dataset.target === tab);
+    });
+    document.getElementById('filters-bar').style.display = tab === 'all' ? '' : 'none';
+    load();
+  };
+
+  async function load() {
+    try {
+      var data;
+      if (currentTab === 'all') {
+        var params = { skip: (currentPage - 1) * pageSize, limit: pageSize };
+        var action = document.getElementById('f-action').value;
+        var resource = document.getElementById('f-resource').value;
+        var uid = document.getElementById('f-uid').value;
+        if (action) params.action = action;
+        if (resource) params.resource_type = resource;
+        if (uid) params.user_id = uid;
+        var qs = '?' + new URLSearchParams(params).toString();
+        data = await SuperAdmin.apiGet('/audit-logs' + qs);
+        renderAllLogs(data);
+      } else {
+        var qs2 = '?skip=' + ((currentPage - 1) * pageSize) + '&limit=' + pageSize;
+        data = await SuperAdmin.apiGet('/super-logs' + qs2);
+        renderSuperLogs(data);
+      }
+    } catch (e) { showToast('加载日志失败: ' + e.message, 'error'); }
+  }
+
+  function renderAllLogs(data) {
+    var container = document.getElementById('logs-table');
+    if (!data.items.length) {
+      container.innerHTML = '<div class="empty-state"><h3>暂无日志</h3></div>';
+      return;
+    }
+
+    var html = '<table class="data-table"><thead><tr>' +
+      '<th>时间</th><th>用户 ID</th><th>操作</th><th>资源</th><th>资源 ID</th><th>IP</th></tr></thead><tbody>';
+
+    data.items.forEach(function(log) {
+      var isDenied = log.action && log.action.indexOf('denied') >= 0;
+      html += '<tr' + (isDenied ? ' style="background:var(--danger-light)"' : '') + '>' +
+        '<td class="mono text-xs">' + (log.created_at ? new Date(log.created_at).toLocaleString('zh-CN') : '—') + '</td>' +
+        '<td>' + (log.user_id || '—') + '</td>' +
+        '<td><span class="badge ' + (isDenied ? 'badge-red' : 'badge-gray') + '">' + (log.action || '—') + '</span></td>' +
+        '<td class="text-sm">' + (log.resource_type || '—') + '</td>' +
+        '<td class="mono text-sm">' + (log.resource_id || '—') + '</td>' +
+        '<td class="mono text-xs text-secondary">' + (log.ip_address || '—') + '</td>' +
+        '</tr>';
+    });
+    html += '</tbody></table>';
+    container.innerHTML = html;
+
+    Pagination(document.getElementById('logs-pagination'), {
+      current: currentPage, totalPages: Math.ceil(data.total / pageSize),
+      totalItems: data.total, perPage: pageSize,
+      onPageChange: function(p) { currentPage = p; load(); },
+    });
+  }
+
+  function renderSuperLogs(data) {
+    var container = document.getElementById('logs-table');
+    if (!data.items.length) {
+      container.innerHTML = '<div class="empty-state"><h3>暂无超级管理员操作记录</h3></div>';
+      return;
+    }
+
+    var html = '<table class="data-table"><thead><tr>' +
+      '<th>时间</th><th>操作</th><th>对象</th><th>变更前</th><th>变更后</th><th>理由</th><th>IP</th></tr></thead><tbody>';
+
+    data.items.forEach(function(log) {
+      html += '<tr>' +
+        '<td class="mono text-xs">' + (log.created_at ? new Date(log.created_at).toLocaleString('zh-CN') : '—') + '</td>' +
+        '<td><span class="badge badge-dark">' + log.action + '</span></td>' +
+        '<td class="text-sm">' + (log.target_type || '—') + (log.target_id ? ' #' + log.target_id : '') + '</td>' +
+        '<td class="mono text-xs" style="max-width:120px;overflow:hidden;text-overflow:ellipsis">' + (log.old_value ? JSON.stringify(log.old_value) : '—') + '</td>' +
+        '<td class="mono text-xs" style="max-width:120px;overflow:hidden;text-overflow:ellipsis">' + (log.new_value ? JSON.stringify(log.new_value) : '—') + '</td>' +
+        '<td class="text-sm">' + escapeHtml(log.reason || '—') + '</td>' +
+        '<td class="mono text-xs text-secondary">' + (log.ip_address || '—') + '</td>' +
+        '</tr>';
+    });
+    html += '</tbody></table>';
+    container.innerHTML = html;
+
+    Pagination(document.getElementById('logs-pagination'), {
+      current: currentPage, totalPages: Math.ceil(data.total / pageSize),
+      totalItems: data.total, perPage: pageSize,
+      onPageChange: function(p) { currentPage = p; load(); },
+    });
+  }
+
+  document.getElementById('f-action').addEventListener('change', function() { currentPage = 1; load(); });
+  document.getElementById('f-resource').addEventListener('change', function() { currentPage = 1; load(); });
+  document.getElementById('f-uid').addEventListener('change', function() { currentPage = 1; load(); });
+
+  load();
+})();
+</script>
+</body>
+</html>

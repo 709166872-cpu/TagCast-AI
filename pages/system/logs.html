@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>操作日志 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260604a">
+  <style>
+    .log-summary { font-weight: 500; color: var(--text-primary); }
+    .log-path { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; font-family: var(--font-mono); }
+    .log-status { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 600; font-family: var(--font-mono); }
+    .log-status.ok { background: var(--success-bg, rgba(16,185,129,.1)); color: var(--success); }
+    .log-status.fail { background: var(--danger-bg, rgba(239,68,68,.1)); color: var(--danger); }
+    .log-user { display: flex; align-items: center; gap: 8px; }
+    .log-user .avatar { width: 28px; height: 28px; font-size: 11px; }
+    .log-action-icon { width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
+    .log-action-icon.create { background: rgba(16,185,129,.1); }
+    .log-action-icon.update { background: rgba(59,130,246,.1); }
+    .log-action-icon.delete { background: rgba(239,68,68,.1); }
+    .log-action-icon.denied { background: rgba(245,158,11,.1); }
+    .log-action-icon.auth { background: rgba(139,92,246,.1); }
+    .log-desc { display: flex; align-items: flex-start; gap: 10px; }
+    .filter-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+    .filter-row .form-group { margin-bottom: 0; min-width: 130px; }
+    .log-page-info { color: var(--text-secondary); font-size: 13px; }
+    .log-page-info b { color: var(--text-primary); }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">系统 · 操作日志</div>
+        <h1 class="page-title">操作日志</h1>
+        <p class="page-desc">记录平台中的关键操作：数据上传、项目创建、任务分配、审核、系统配置等。</p>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-24">
+      <div class="card-body">
+        <div class="filter-row">
+          <div class="form-group">
+            <label class="form-label">操作类型</label>
+            <select class="form-select" id="f-action">
+              <option value="">全部</option>
+              <option value="create">创建</option>
+              <option value="update">修改</option>
+              <option value="delete">删除</option>
+              <option value="create_denied">创建(拒绝)</option>
+              <option value="delete_denied">删除(拒绝)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">资源类型</label>
+            <select class="form-select" id="f-resource">
+              <option value="">全部</option>
+              <option value="auth">认证/登录</option>
+              <option value="user">用户</option>
+              <option value="dataset">数据集</option>
+              <option value="annotation_project">标注项目</option>
+              <option value="annotation_task">标注任务</option>
+              <option value="annotation_review">标注审核</option>
+              <option value="annotation_template">标注模板</option>
+              <option value="evaluation">评测</option>
+              <option value="team">团队</option>
+              <option value="label">标签集</option>
+              <option value="system">系统</option>
+              <option value="super_admin">超级管理</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="btn-query">查询</button>
+          <button class="btn btn-secondary" id="btn-reset">重置</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-between items-center mb-12">
+      <div class="log-page-info" id="log-summary"></div>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:160px">时间</th>
+          <th style="width:120px">用户</th>
+          <th>操作描述</th>
+          <th style="width:80px">状态</th>
+          <th style="width:110px">IP</th>
+        </tr>
+      </thead>
+      <tbody id="log-tbody">
+        <tr><td colspan="5"><div class="empty-state" style="padding:40px 0"><div class="empty-icon">📋</div><div class="empty-title">暂无操作日志</div><div class="empty-desc">系统将自动记录关键操作</div></div></td></tr>
+      </tbody>
+    </table>
+
+    <div class="flex justify-center gap-8 mt-16" id="log-pagination"></div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('sys-logs', [
+    { label: 'TagCast', href: '/' },
+    { label: '操作日志' }
+  ]);
+  Auth.loadUser();
+
+  var PAGE_SIZE = 20;
+  var currentSkip = 0;
+  var cachedUsers = {};
+
+  // ── Human-readable summary generator ──
+  function logSummary(log) {
+    var path = (log.detail && log.detail.path) || '';
+    var action = log.action;
+    var rid = log.resource_id;
+
+    // Auth
+    if (/\/auth\/login$/.test(path)) return '登录系统';
+    if (/\/auth\/register$/.test(path)) return '注册新账号';
+    if (/\/auth\/logout$/.test(path)) return '登出系统';
+    if (/\/auth\/refresh$/.test(path)) return '刷新登录令牌';
+
+    // Password
+    if (/\/users\/me\/password$/.test(path)) return '修改个人密码';
+    if (/\/users\/\d+\/change-password/.test(path)) return '修改密码';
+    if (/\/users\/\d+\/reset-password/.test(path)) return '重置用户密码';
+
+    // Datasets
+    if (/\/datasets\/\d+\/upload/.test(path)) return '上传数据到数据集' + (rid ? ' #' + rid : '');
+    if (/\/datasets\/\d+\/versions\/\d+\/rollback/.test(path)) return '回滚数据集版本';
+    if (/\/datasets\/\d+\/versions/.test(path)) return '创建数据集版本' + (rid ? '（数据集 #' + rid + '）' : '');
+    if (/\/datasets\/batch\/delete/.test(path)) return '批量删除数据集';
+    if (/\/datasets$/.test(path) && action === 'create') return '创建数据集';
+    if (/\/datasets\/\d+$/.test(path) && action === 'update') return '更新数据集信息' + (rid ? ' #' + rid : '');
+    if (/\/datasets\/\d+$/.test(path) && action === 'delete') return '删除数据集' + (rid ? ' #' + rid : '');
+
+    // Annotation projects
+    if (/\/projects\/\d+\/assign-reviewers/.test(path)) return '分配审核员到项目' + (rid ? ' #' + rid : '');
+    if (/\/projects\/\d+\/assign$/.test(path)) return '分配标注任务' + (rid ? '（项目 #' + rid + '）' : '');
+    if (/\/projects\/\d+\/members\/\d+/.test(path) && action === 'delete') return '移除项目成员';
+    if (/\/projects\/\d+\/members/.test(path) && action === 'create') return '添加项目成员';
+    if (/\/projects\/\d+\/reviewers\/\d+/.test(path) && action === 'delete') return '移除项目审核员';
+    if (/\/projects\/\d+\/qc-confirm/.test(path)) return '确认质检结果';
+    if (/\/projects\/\d+\/audit-confirm/.test(path)) return '确认终审结果';
+    if (/\/projects\/\d+\/force-archive/.test(path)) return '强制归档项目' + (rid ? ' #' + rid : '');
+    if (/\/annotation\/projects$/.test(path) && action === 'create') return '创建标注项目';
+    if (/\/annotation\/projects\/\d+$/.test(path) && action === 'update') return '更新标注项目' + (rid ? ' #' + rid : '');
+    if (/\/annotation\/projects\/\d+$/.test(path) && action === 'delete') return '删除标注项目' + (rid ? ' #' + rid : '');
+
+    // Annotation workspace
+    if (/\/workspace\/submit/.test(path)) return '提交标注结果';
+    if (/\/workspace\/draft/.test(path)) return '保存标注草稿';
+    if (/\/workspace\/ai-suggest/.test(path)) return '请求 AI 辅助标注';
+
+    // Review & audit
+    if (/\/review\/\d+\/pass/.test(path)) return '审核通过' + (rid ? ' 任务 #' + rid : '');
+    if (/\/review\/\d+\/reject/.test(path)) return '审核驳回' + (rid ? ' 任务 #' + rid : '');
+    if (/\/audit\/\d+\/pass/.test(path)) return '终审通过' + (rid ? ' 任务 #' + rid : '');
+    if (/\/audit\/\d+\/reject/.test(path)) return '终审驳回' + (rid ? ' 任务 #' + rid : '');
+
+    // Templates
+    if (/\/templates$/.test(path) && action === 'create') return '创建标注模板';
+    if (/\/templates\/\d+$/.test(path) && action === 'update') return '更新标注模板' + (rid ? ' #' + rid : '');
+    if (/\/templates\/\d+$/.test(path) && action === 'delete') return '删除标注模板' + (rid ? ' #' + rid : '');
+
+    // Evaluation
+    if (/\/evaluations\/\d+\/run/.test(path)) return '运行评测任务' + (rid ? ' #' + rid : '');
+    if (/\/evaluations\/\d+\/complete/.test(path)) return '完成评测任务';
+    if (/\/evaluations\/compare/.test(path)) return '对比评测结果';
+    if (/\/evaluations$/.test(path) && action === 'create') return '创建评测任务';
+    if (/\/evaluations\/\d+$/.test(path) && action === 'update') return '更新评测任务' + (rid ? ' #' + rid : '');
+    if (/\/evaluations\/\d+$/.test(path) && action === 'delete') return '删除评测任务' + (rid ? ' #' + rid : '');
+
+    // Models
+    if (/\/models\/\d+\/deploy/.test(path)) return '部署模型版本';
+    if (/\/models\/\d+\/offline/.test(path)) return '下线模型版本';
+    if (/\/models$/.test(path) && action === 'create') return '创建模型版本';
+    if (/\/models\/\d+$/.test(path) && action === 'update') return '更新模型信息';
+
+    // Teams
+    if (/\/teams\/\d+\/members\/\d+/.test(path) && action === 'delete') return '移除团队成员';
+    if (/\/teams\/\d+\/members/.test(path) && action === 'create') return '添加团队成员';
+    if (/\/teams$/.test(path) && action === 'create') return '创建团队';
+    if (/\/teams\/\d+$/.test(path) && action === 'update') return '更新团队信息';
+    if (/\/teams\/\d+$/.test(path) && action === 'delete') return '解散团队';
+
+    // Labels
+    if (/\/labels$/.test(path) && action === 'create') return '创建标签集';
+    if (/\/labels\/\d+$/.test(path) && action === 'update') return '更新标签集' + (rid ? ' #' + rid : '');
+    if (/\/labels\/\d+$/.test(path) && action === 'delete') return '删除标签集' + (rid ? ' #' + rid : '');
+
+    // Users
+    if (/\/users\/\d+\/change-role/.test(path)) return '变更用户角色';
+    if (/\/users\/\d+\/change-status/.test(path)) return '变更用户状态';
+    if (/\/users$/.test(path) && action === 'create') return '创建用户';
+    if (/\/users\/\d+$/.test(path) && action === 'update') return '更新用户信息' + (rid ? ' #' + rid : '');
+    if (/\/users\/\d+$/.test(path) && action === 'delete') return '禁用用户' + (rid ? ' #' + rid : '');
+
+    // System
+    if (/\/system\/settings/.test(path)) return '更新系统设置';
+    if (/\/api-keys\/\d+/.test(path) && action === 'delete') return '删除 API 密钥';
+    if (/\/api-keys/.test(path) && action === 'create') return '创建 API 密钥';
+    if (/\/notifications\/send/.test(path)) return '发送通知';
+    if (/\/notifications\/read-all/.test(path)) return '标记所有通知已读';
+    if (/\/notifications\/\d+\/read/.test(path)) return '标记通知已读';
+
+    // Super admin
+    if (/\/super-admin\/settings/.test(path)) return '更新超管系统设置';
+
+    // Fallback
+    var aMap = { create:'创建', update:'更新', delete:'删除', create_denied:'创建(被拒绝)', update_denied:'更新(被拒绝)', delete_denied:'删除(被拒绝)' };
+    var rMap = { auth:'认证', user:'用户', dataset:'数据集', annotation_project:'标注项目', annotation_task:'标注任务', annotation_review:'标注审核', annotation_template:'标注模板', evaluation:'评测', system:'系统', team:'团队', label:'标签集', super_admin:'超级管理' };
+    return (aMap[action] || action) + (rMap[log.resource_type] || log.resource_type || '') + (rid ? ' #' + rid : '');
+  }
+
+  function actionIcon(action, resourceType) {
+    if (resourceType === 'auth') return ['🔑', 'auth'];
+    if (action.includes('denied')) return ['⚠', 'denied'];
+    if (action === 'create') return ['＋', 'create'];
+    if (action === 'update') return ['✎', 'update'];
+    if (action === 'delete') return ['✕', 'delete'];
+    return ['•', 'create'];
+  }
+
+  var resourceLabels = {
+    auth:'认证', user:'用户', dataset:'数据集', annotation_project:'标注项目',
+    annotation_task:'标注任务', annotation_review:'标注审核', annotation_template:'标注模板',
+    evaluation:'评测', system:'系统', team:'团队', label:'标签集', super_admin:'超级管理'
+  };
+
+  async function loadLogs(skip) {
+    currentSkip = skip || 0;
+    var params = { skip: currentSkip, limit: PAGE_SIZE };
+    var action = document.getElementById('f-action').value;
+    var resource = document.getElementById('f-resource').value;
+    if (action) params.action = action;
+    if (resource) params.resource_type = resource;
+
+    var tbody = document.getElementById('log-tbody');
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--text-secondary)">正在加载...</td></tr>';
+
+    try {
+      var resp = await api.system.logs(params);
+      var arr = resp.logs || (Array.isArray(resp) ? resp : (resp.items || []));
+      var total = resp.total || arr.length;
+
+      var pageStart = currentSkip + 1;
+      var pageEnd = currentSkip + arr.length;
+      document.getElementById('log-summary').innerHTML = total > 0
+        ? '共 <b>' + total + '</b> 条记录，当前显示第 <b>' + pageStart + '</b>–<b>' + pageEnd + '</b> 条'
+        : '';
+
+      if (!arr.length) {
+        tbody.innerHTML = '<tr><td colspan="5"><div class="empty-state" style="padding:40px 0">' +
+          '<div class="empty-icon">📋</div>' +
+          '<div class="empty-title">暂无操作日志</div>' +
+          '<div class="empty-desc">系统将自动记录关键操作</div>' +
+          '</div></td></tr>';
+        document.getElementById('log-pagination').innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = '';
+      arr.forEach(function(log) {
+        var tr = document.createElement('tr');
+        var detail = log.detail || {};
+        var status = detail.status_code || detail.status || '';
+        var isOk = status && status < 400;
+        var isFail = status && status >= 400;
+        var icon = actionIcon(log.action, log.resource_type);
+        var summary = logSummary(log);
+        var rtLabel = resourceLabels[log.resource_type] || log.resource_type || '';
+        var username = log.username || (log.user_id ? '用户 #' + log.user_id : '系统');
+        var initials = username.substring(0, 2).toUpperCase();
+
+        // Time
+        var tdTime = document.createElement('td');
+        tdTime.className = 'mono text-sm';
+        tdTime.textContent = formatDateTime(log.created_at);
+
+        // User
+        var tdUser = document.createElement('td');
+        var userDiv = document.createElement('div'); userDiv.className = 'log-user';
+        var avatarDiv = document.createElement('div'); avatarDiv.className = 'avatar'; avatarDiv.textContent = initials;
+        var nameSpan = document.createElement('span'); nameSpan.className = 'text-sm'; nameSpan.textContent = username;
+        userDiv.appendChild(avatarDiv); userDiv.appendChild(nameSpan);
+        tdUser.appendChild(userDiv);
+
+        // Description
+        var tdDesc = document.createElement('td');
+        var descDiv = document.createElement('div'); descDiv.className = 'log-desc';
+        var iconDiv = document.createElement('div'); iconDiv.className = 'log-action-icon ' + icon[1]; iconDiv.textContent = icon[0];
+        var textWrap = document.createElement('div');
+        var summaryDiv = document.createElement('div'); summaryDiv.className = 'log-summary'; summaryDiv.textContent = summary;
+        var tagSpan = document.createElement('span');
+        tagSpan.className = 'badge badge-dark';
+        tagSpan.style.cssText = 'font-size:11px;margin-left:6px;vertical-align:middle';
+        tagSpan.textContent = rtLabel;
+        summaryDiv.appendChild(tagSpan);
+        textWrap.appendChild(summaryDiv);
+        if (detail.path) {
+          var pathDiv = document.createElement('div'); pathDiv.className = 'log-path';
+          pathDiv.textContent = (detail.method || '') + ' ' + detail.path;
+          textWrap.appendChild(pathDiv);
+        }
+        descDiv.appendChild(iconDiv); descDiv.appendChild(textWrap);
+        tdDesc.appendChild(descDiv);
+
+        // Status
+        var tdStatus = document.createElement('td');
+        if (status) {
+          var statusSpan = document.createElement('span');
+          statusSpan.className = 'log-status ' + (isOk ? 'ok' : 'fail');
+          statusSpan.textContent = status;
+          tdStatus.appendChild(statusSpan);
+        } else {
+          tdStatus.textContent = '—';
+          tdStatus.className = 'text-sm text-secondary';
+        }
+
+        // IP
+        var tdIp = document.createElement('td');
+        tdIp.className = 'mono text-sm';
+        tdIp.textContent = log.ip_address || '—';
+
+        tr.appendChild(tdTime); tr.appendChild(tdUser); tr.appendChild(tdDesc); tr.appendChild(tdStatus); tr.appendChild(tdIp);
+        tbody.appendChild(tr);
+      });
+
+      // Pagination
+      var pagDiv = document.getElementById('log-pagination');
+      pagDiv.innerHTML = '';
+      if (currentSkip > 0) {
+        var prev = document.createElement('button'); prev.className = 'btn btn-sm btn-secondary'; prev.textContent = '上一页';
+        prev.addEventListener('click', function() { loadLogs(Math.max(0, currentSkip - PAGE_SIZE)); });
+        pagDiv.appendChild(prev);
+      }
+      if (currentSkip + PAGE_SIZE < total) {
+        var next = document.createElement('button'); next.className = 'btn btn-sm btn-secondary'; next.textContent = '下一页';
+        next.addEventListener('click', function() { loadLogs(currentSkip + PAGE_SIZE); });
+        pagDiv.appendChild(next);
+      }
+    } catch(e) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:30px;color:var(--danger)">加载失败: ' + escapeHtml(e.message) + '</td></tr>';
+      document.getElementById('log-summary').textContent = '';
+    }
+  }
+
+  document.getElementById('btn-query').addEventListener('click', function() { loadLogs(0); });
+  document.getElementById('btn-reset').addEventListener('click', function() {
+    document.getElementById('f-action').value = '';
+    document.getElementById('f-resource').value = '';
+    loadLogs(0);
+  });
+
+  loadLogs(0);
+</script>
+</body>
+</html>

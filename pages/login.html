@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 — TagCast</title>
+  <link rel="stylesheet" href="../assets/css/style.css?v=20260602a">
+</head>
+<body>
+
+<div class="login-page">
+  <!-- Left Panel -->
+  <div class="login-left">
+    <div class="ll-badge">TagCast Platform</div>
+    <h1>BUILD BETTER<br>MODELS WITH<br>BETTER DATA.</h1>
+    <p>全链路 AI 数据标注平台，覆盖数据管理、智能标注、模型训练与评测。企业级质量控制，多模态支持，AI 辅助标注提升 60% 效率。</p>
+    <div class="ll-stats">
+      <div class="ll-stat">
+        <div class="value">5+</div>
+        <div class="label">数据模态</div>
+      </div>
+      <div class="ll-stat">
+        <div class="value">98%</div>
+        <div class="label">标注精度</div>
+      </div>
+      <div class="ll-stat">
+        <div class="value">60%</div>
+        <div class="label">效率提升</div>
+      </div>
+      <div class="ll-stat">
+        <div class="value">3级</div>
+        <div class="label">审核流程</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="login-right">
+    <div class="login-form">
+      <h2>登录</h2>
+      <p class="form-subtitle">使用您的账户登录 TagCast 平台</p>
+
+      <div id="login-msg" style="display:none;padding:12px;margin-bottom:16px;border-radius:6px;font-size:14px"></div>
+
+      <form onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label">用户名或邮箱</label>
+          <input class="form-input" type="text" id="login-username" placeholder="用户名或邮箱地址" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">密码</label>
+          <input class="form-input" type="password" id="login-password" placeholder="输入密码" required>
+        </div>
+        <div class="form-footer">
+          <label class="form-check">
+            <input type="checkbox"> 记住登录
+          </label>
+          <a href="forgot-password.html">忘记密码？</a>
+        </div>
+        <button class="btn btn-primary btn-lg w-full mt-24" type="submit" id="btn-login">登录</button>
+      </form>
+
+      <p class="text-center mt-24 text-sm text-secondary">
+        还没有账户？<a href="register.html" style="color:var(--red);font-weight:600">申请注册</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/api.js?v=20260605a"></script>
+<script>
+function showMsg(text, type) {
+  var el = document.getElementById('login-msg');
+  el.textContent = text;
+  el.style.display = 'block';
+  if (type === 'error') {
+    el.style.background = 'var(--danger-bg, #FEE2E2)';
+    el.style.color = 'var(--danger, #DC2626)';
+  } else {
+    el.style.background = '#DCFCE7';
+    el.style.color = '#16A34A';
+  }
+}
+
+var params = new URLSearchParams(window.location.search);
+if (params.get('registered')) {
+  showMsg('注册成功！请使用您的账户登录。', 'success');
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  var btn = document.getElementById('btn-login');
+  var username = document.getElementById('login-username').value.trim();
+  var password = document.getElementById('login-password').value;
+
+  btn.disabled = true;
+  btn.textContent = '登录中...';
+
+  try {
+    var tokenData = await api.auth.login({ username: username, password: password });
+    localStorage.setItem('df_token', tokenData.access_token);
+    localStorage.setItem('df_refresh_token', tokenData.refresh_token);
+
+    var user = await api.auth.me();
+    localStorage.setItem('df_user', JSON.stringify(user));
+
+    window.location.href = 'dashboard.html';
+  } catch (err) {
+    showMsg(err.message || '登录失败，请检查用户名和密码', 'error');
+    btn.disabled = false;
+    btn.textContent = '登录';
+  }
+}
+</script>
+</body>
+</html>

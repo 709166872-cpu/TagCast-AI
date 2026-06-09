@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>质量审核 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260603d">
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">数据标注 · 质检</div>
+        <h1 class="page-title">质检</h1>
+        <p class="page-desc">标注 → 质检 → 审核。质检通过后进入项目创建者的审核环节；打回则退回标注员修改。</p>
+      </div>
+    </div>
+
+    <div class="stat-grid mb-32">
+      <div class="stat-card accent">
+        <div class="stat-label">待质检</div>
+        <div class="stat-value" id="s-pending">—</div>
+        <div class="stat-sub">已提交标注</div>
+      </div>
+    </div>
+
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>任务 ID</th>
+          <th>样本</th>
+          <th>标注员</th>
+          <th>结果摘要</th>
+          <th>备注</th>
+          <th>提交时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="rv-tbody">
+        <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-secondary)">加载中...</td></tr>
+      </tbody>
+    </table>
+
+  </div>
+</div>
+
+<!-- Detail modal -->
+<div class="modal-overlay" id="modal-detail">
+  <div class="modal">
+    <div class="modal-header"><h3>标注结果详情</h3><div class="modal-close" onclick="closeModal('modal-detail')">✕</div></div>
+    <div class="modal-body">
+      <div class="ws-field-label">样本数据</div>
+      <pre id="d-sample" style="font-size:.78rem;background:var(--gray-50);border:1px solid var(--border);padding:10px;max-height:180px;overflow:auto;white-space:pre-wrap"></pre>
+      <div class="ws-field-label mt-12">标注结果</div>
+      <pre id="d-result" style="font-size:.78rem;background:var(--gray-50);border:1px solid var(--border);padding:10px;max-height:220px;overflow:auto;white-space:pre-wrap"></pre>
+    </div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="closeModal('modal-detail')">关闭</button></div>
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('annotation-review', [
+    { label: 'TagCast', href: '/' },
+    { label: '数据标注', href: '/pages/annotation/projects.html' },
+    { label: '质检' }
+  ]);
+  Auth.loadUser();
+
+  var projectId = new URLSearchParams(location.search).get('project_id');
+  var items = [];
+
+  function summarize(r) {
+    if (!r) return '—';
+    if (r.type === 'label') return '标签: ' + (r.labels || []).join('、');
+    if (r.type === 'handwrite') return '手写: ' + String(r.text || (r.fields && Object.values(r.fields)[0]) || '').substring(0, 30);
+    if (r.type === 'score') return '打分: ' + JSON.stringify(r.scores || {}).substring(0, 30);
+    if (r.type === 'rank') return r.mode === 'best' ? ('最佳: ' + (r.best || '—')) : ('排序: ' + (r.order || []).join('>'));
+    if (r.type === 'bbox2d') return (r.boxes || []).length + ' 个框';
+    if (r.type === 'frame') return (r.tracks || []).length + ' 个轨迹';
+    if (r.type === 'cuboid3d' || r.type === 'tracking3d') return (r.boxes || []).length + ' 个包围盒';
+    return JSON.stringify(r).substring(0, 30);
+  }
+
+  async function load() {
+    var tbody = document.getElementById('rv-tbody');
+    try {
+      items = await api.annotation.review.queue(projectId);
+      document.getElementById('s-pending').textContent = items.length;
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state" style="padding:40px 0"><div class="empty-icon">✅</div><div class="empty-title">暂无待质检标注</div></div></td></tr>';
+        return;
+      }
+      tbody.innerHTML = '';
+      items.forEach(function (it, idx) {
+        var r = it.annotation_result || {};
+        var sd = it.sample_data || {};
+        var prev = sd.filename || Object.values(sd)[0] || ('样本 #' + it.sample_id);
+        var date = it.submitted_at ? formatDateTime(it.submitted_at) : '—';
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td class="mono text-sm">#' + it.task_id + '</td>' +
+          '<td class="text-sm">' + escapeHtml(String(prev).substring(0, 24)) + '</td>' +
+          '<td class="text-sm">' + escapeHtml(it.annotator_name || ('#' + it.annotator_id)) + '</td>' +
+          '<td class="text-sm">' + escapeHtml(summarize(r)) + '</td>' +
+          '<td class="text-sm text-secondary">' + escapeHtml(String(r.note || '—').substring(0, 24)) + '</td>' +
+          '<td class="mono text-sm">' + escapeHtml(date) + '</td>' +
+          '<td class="col-actions"></td>';
+        var actions = tr.querySelector('.col-actions');
+        var view = document.createElement('a'); view.textContent = '查看'; view.href = 'javascript:void(0)';
+        view.addEventListener('click', function () { showDetail(idx); });
+        var pass = document.createElement('a'); pass.textContent = '通过'; pass.href = 'javascript:void(0)'; pass.style.color = 'var(--success)';
+        pass.addEventListener('click', function () { doPass(it.task_id); });
+        var rej = document.createElement('button'); rej.className = 'danger'; rej.textContent = '打回';
+        rej.addEventListener('click', function () { doReject(it.task_id); });
+        actions.appendChild(view); actions.appendChild(pass); actions.appendChild(rej);
+        tbody.appendChild(tr);
+      });
+    } catch (e) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--red)">加载失败: ' + escapeHtml(e.message) + '</td></tr>';
+    }
+  }
+
+  function showDetail(idx) {
+    var it = items[idx];
+    document.getElementById('d-sample').textContent = JSON.stringify(it.sample_data || {}, null, 2);
+    document.getElementById('d-result').textContent = JSON.stringify(it.annotation_result || {}, null, 2);
+    openModal('modal-detail');
+  }
+
+  async function doPass(taskId) {
+    try { await api.annotation.review.pass(taskId, { task_id: taskId, result: 'pass' }); showToast('已通过', 'success'); load(); }
+    catch (e) { showToast('操作失败: ' + e.message, 'error'); }
+  }
+  function doReject(taskId) {
+    var comment = prompt('请输入打回原因：');
+    if (comment === null) return;
+    api.annotation.review.reject(taskId, { task_id: taskId, result: 'reject', comment: comment || '需修改' })
+      .then(function () { showToast('已打回', 'info'); load(); })
+      .catch(function (e) { showToast('操作失败: ' + e.message, 'error'); });
+  }
+
+  load();
+</script>
+</body>
+</html>

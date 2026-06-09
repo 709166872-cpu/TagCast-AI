@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>质检工作区 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260603d">
+  <style>
+    .ws-grid{display:grid;grid-template-columns:260px 1fr 360px;height:calc(100vh - var(--topbar-h) - 50px);border-top:1px solid var(--border)}
+    .ws-col{display:flex;flex-direction:column;min-width:0;border-right:1px solid var(--border)}
+    .ws-col:last-child{border-right:none}
+    .ws-col-header,.ws-col-toolbar{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--gray-50);min-height:46px}
+    .ws-col-header h4{font-size:.85rem;font-weight:700}
+    .ws-col-body{flex:1;overflow:auto;padding:14px}
+    .ws-col-toolbar .toolbar-sample-label{font-size:.8rem;font-weight:600}
+    .ws-tbtn{padding:5px 10px;font-size:.78rem;border:1px solid var(--border);background:#fff;cursor:pointer}
+    .ws-tbtn:hover{background:var(--gray-100)}
+    .qc-field-label{font-size:.78rem;font-weight:700;text-transform:uppercase;color:var(--text-secondary);margin-bottom:6px;margin-top:14px}
+    .qc-field-label:first-child{margin-top:0}
+    pre.qc-pre{font-size:.82rem;background:var(--gray-50);border:1px solid var(--border);padding:12px;max-height:280px;overflow:auto;white-space:pre-wrap;border-radius:4px;line-height:1.6}
+    .qc-actions{display:flex;gap:12px;margin-top:20px}
+    .qc-actions .btn{flex:1;padding:12px}
+    .reject-box{display:none;margin-top:12px}
+    .reject-box.active{display:block}
+    .queue-pagination{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 0;border-top:1px solid var(--border);flex-wrap:wrap;font-size:.78rem}
+    .qc-summary-panel{border:2px solid var(--border);background:var(--gray-50);padding:16px;margin-top:16px;border-radius:8px}
+    .qc-summary-panel h4{font-size:.92rem;margin:0 0 12px}
+    .qc-stat-row{display:flex;justify-content:space-between;padding:4px 0;font-size:.85rem}
+    .qc-confirm-actions{display:flex;gap:12px;margin-top:16px}
+    .qc-confirm-actions .btn{flex:1;padding:10px}
+    .done-item{opacity:.5}
+    @media(max-width:1100px){.ws-grid{grid-template-columns:220px 1fr 300px}}
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page page-workspace">
+    <div id="main-toolbar"></div>
+    <div class="ws-grid">
+
+      <!-- Queue -->
+      <div class="ws-col">
+        <div class="ws-col-header"><h4>质检队列</h4><span class="text-xs text-secondary" id="q-count">加载中...</span></div>
+        <div class="ws-col-body" id="q-list"><div class="text-secondary text-sm">加载中...</div></div>
+      </div>
+
+      <!-- Media / Sample -->
+      <div class="ws-col">
+        <div class="ws-col-toolbar">
+          <span class="toolbar-sample-label" id="s-label">—</span>
+          <div class="flex gap-8">
+            <button class="ws-tbtn" id="btn-prev">← 上一条</button>
+            <button class="ws-tbtn" id="btn-next">下一条 →</button>
+          </div>
+        </div>
+        <div class="ws-col-body" id="s-body"></div>
+      </div>
+
+      <!-- Review panel -->
+      <div class="ws-col">
+        <div class="ws-col-header"><h4>质检操作</h4></div>
+        <div class="ws-col-body" id="r-body">
+          <div class="text-secondary text-sm">请从左侧选择一条待质检项</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('annotation-tasks', [
+    { label: 'TagCast', href: '/' },
+    { label: '标注任务', href: 'my-tasks.html' },
+    { label: '质检工作区' }
+  ]);
+  Auth.loadUser();
+
+  var projectId = new URLSearchParams(location.search).get('project_id');
+  var projectName = decodeURIComponent(new URLSearchParams(location.search).get('name') || '');
+  var PAGE_SIZE = 10;
+  var items = [], idx = 0, totalItems = 0, currentSkip = 0;
+
+  WorkspaceToolbar(document.getElementById('main-toolbar'), {
+    backHref: 'my-tasks.html', backLabel: '← 返回任务列表',
+    projectName: projectName || '质检工作区',
+    projectId: projectId ? ('项目 #' + projectId) : '',
+    progress: null, actions: []
+  });
+
+  /* ═══════ Load with pagination ═══════ */
+  async function load(skip) {
+    skip = skip || 0; currentSkip = skip;
+    try {
+      var res = await api.annotation.review.queue(projectId, PAGE_SIZE, skip);
+      // review.queue now returns {items, total, skip, limit}
+      if (res && res.items) {
+        items = res.items; totalItems = res.total || 0;
+      } else if (Array.isArray(res)) {
+        items = res; totalItems = res.length; // fallback for old format
+      }
+    } catch(e) { showToast('加载失败: ' + e.message, 'error'); items = []; totalItems = 0; }
+    document.getElementById('q-count').textContent = totalItems + ' 条';
+    renderList();
+    if (items.length) renderItem(0);
+    else {
+      document.getElementById('s-body').innerHTML = '<div class="empty-state" style="padding:60px 0"><div class="empty-icon">✅</div><div class="empty-title">暂无待质检数据</div></div>';
+      document.getElementById('r-body').innerHTML = '';
+    }
+    // Check if QC summary should show
+    checkQcSummary();
+  }
+
+  /* ═══════ Queue list + pagination ═══════ */
+  function renderList() {
+    var list = document.getElementById('q-list');
+    list.innerHTML = '';
+    if (!items.length) { list.innerHTML = '<div class="empty-state" style="padding:30px"><div class="empty-title">队列为空</div></div>'; return; }
+    items.forEach(function(it, i) {
+      var row = document.createElement('div');
+      row.className = 'queue-item' + (i === idx ? ' active' : '') + (it.is_done ? ' done-item' : '');
+      var num = document.createElement('span'); num.className = 'q-num'; num.textContent = '#' + it.task_id;
+      var sd = it.sample_data || {};
+      var prev = document.createElement('span'); prev.className = 'q-preview';
+      prev.textContent = String(sd.filename || Object.values(sd)[0] || ('样本 #' + it.sample_id)).substring(0, 28);
+      if (it.is_done) {
+        var done = document.createElement('span'); done.textContent = '✅'; done.style.fontSize = '.7rem';
+        row.appendChild(done);
+      }
+      row.appendChild(num); row.appendChild(prev);
+      row.addEventListener('click', function() { renderItem(i); });
+      list.appendChild(row);
+    });
+    // Pagination
+    renderPagination(list);
+  }
+
+  function renderPagination(container) {
+    var totalPages = Math.max(1, Math.ceil(totalItems / PAGE_SIZE));
+    var currentPage = Math.floor(currentSkip / PAGE_SIZE) + 1;
+    if (totalPages <= 1) return;
+
+    var bar = document.createElement('div'); bar.className = 'queue-pagination';
+    var prevBtn = document.createElement('button'); prevBtn.className = 'ws-tbtn'; prevBtn.textContent = '上一页';
+    prevBtn.disabled = currentPage <= 1;
+    prevBtn.addEventListener('click', function() { gotoPage(currentPage - 1); });
+    bar.appendChild(prevBtn);
+
+    var pages = [1];
+    if (currentPage > 3) pages.push('...');
+    for (var p = Math.max(2, currentPage - 1); p <= Math.min(totalPages - 1, currentPage + 1); p++) pages.push(p);
+    if (currentPage < totalPages - 2) pages.push('...');
+    if (totalPages > 1) pages.push(totalPages);
+
+    pages.forEach(function(pg) {
+      if (pg === '...') { bar.appendChild(document.createTextNode(' … ')); return; }
+      var b = document.createElement('button'); b.className = 'ws-tbtn'; b.textContent = String(pg);
+      if (pg === currentPage) b.style.cssText += ';background:var(--gray-800);color:#fff;border-color:var(--gray-800)';
+      b.addEventListener('click', function() { gotoPage(pg); });
+      bar.appendChild(b);
+    });
+
+    var nextBtn = document.createElement('button'); nextBtn.className = 'ws-tbtn'; nextBtn.textContent = '下一页';
+    nextBtn.disabled = currentPage >= totalPages;
+    nextBtn.addEventListener('click', function() { gotoPage(currentPage + 1); });
+    bar.appendChild(nextBtn);
+
+    var jumpWrap = document.createElement('span');
+    jumpWrap.style.cssText = 'display:flex;align-items:center;gap:4px;margin-left:8px';
+    jumpWrap.innerHTML = '<span>跳至</span>';
+    var jumpInput = document.createElement('input'); jumpInput.type = 'number';
+    jumpInput.className = 'form-input'; jumpInput.style.cssText = 'width:50px;padding:3px 6px;font-size:.78rem;text-align:center';
+    jumpInput.min = 1; jumpInput.max = totalPages;
+    jumpInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') { var v = parseInt(jumpInput.value); if (v >= 1 && v <= totalPages) gotoPage(v); }
+    });
+    jumpWrap.appendChild(jumpInput);
+    jumpWrap.innerHTML += '<span>/' + totalPages + ' 页</span>';
+    bar.appendChild(jumpWrap);
+    container.appendChild(bar);
+  }
+
+  function gotoPage(page) { load((page - 1) * PAGE_SIZE); }
+
+  /* ═══════ Render current item ═══════ */
+  function renderItem(i) {
+    if (i < 0 || i >= items.length) return;
+    idx = i;
+    renderList();
+    var it = items[idx];
+    document.getElementById('s-label').textContent = '任务 #' + it.task_id + ' · ' + (it.annotator_name || '#' + it.annotator_id);
+
+    var sBody = document.getElementById('s-body');
+    sBody.innerHTML = '';
+    var sd = it.sample_data || {};
+    renderSampleMedia(sBody, sd);
+
+    function renderSampleMedia(container, sd) {
+      // If the sample has a url field (image/audio/video), render the media
+      if (sd.url) {
+        var token = localStorage.getItem('df_token') || '';
+        var mediaUrl = (window.API_BASE || '/api') + '/files' + sd.url + '?token=' + encodeURIComponent(token);
+        var ext = (sd.filename || sd.url || '').split('.').pop().toLowerCase();
+        var imageExts = ['jpg','jpeg','png','gif','bmp','webp','svg'];
+        var audioExts = ['mp3','wav','ogg','flac','m4a'];
+        var videoExts = ['mp4','webm','avi','mov','mkv'];
+        if (imageExts.indexOf(ext) >= 0) {
+          var img = document.createElement('img');
+          img.src = mediaUrl; img.style.cssText = 'max-width:100%;max-height:400px;border:1px solid var(--border);border-radius:4px';
+          img.onerror = function(){ img.style.display='none'; container.appendChild(document.createTextNode('图片加载失败')); };
+          container.appendChild(img);
+        } else if (audioExts.indexOf(ext) >= 0) {
+          var audio = document.createElement('audio'); audio.controls = true; audio.style.width = '100%'; audio.src = mediaUrl;
+          container.appendChild(audio);
+        } else if (videoExts.indexOf(ext) >= 0) {
+          var video = document.createElement('video'); video.controls = true; video.style.cssText = 'max-width:100%;max-height:400px'; video.src = mediaUrl;
+          container.appendChild(video);
+        }
+      }
+      // Render text fields
+      Object.keys(sd).forEach(function(k) {
+        if (k === 'url' || k === 'type') return;
+        var label = document.createElement('div'); label.className = 'qc-field-label'; label.textContent = k;
+        var val = document.createElement('pre'); val.className = 'qc-pre';
+        val.textContent = typeof sd[k] === 'object' ? JSON.stringify(sd[k], null, 2) : String(sd[k] == null ? '' : sd[k]);
+        container.appendChild(label); container.appendChild(val);
+      });
+    }
+
+    var rBody = document.getElementById('r-body');
+    rBody.innerHTML = '';
+
+    // ── Visual annotation result display ──
+    var r = it.annotation_result || {};
+    if (it.is_done) {
+      rBody.appendChild(mkDiv('padding:12px;background:#e8f5e9;border:1px solid var(--success);border-radius:4px;margin-bottom:12px;font-size:.85rem', '✅ 已质检通过'));
+    }
+    rBody.appendChild(mkLabel('标注结果'));
+    renderVisualResult(rBody, r);
+
+    // ── Annotator notes (read-only) ──
+    if (r.note) {
+      rBody.appendChild(mkLabel('标注员备注'));
+      rBody.appendChild(mkDiv('padding:10px;background:var(--gray-50);border:1px solid var(--border);border-radius:4px;font-size:.85rem;white-space:pre-wrap', r.note));
+    }
+
+    if (it.is_done) return;
+
+    // ── QC action buttons ──
+    var actions = document.createElement('div'); actions.className = 'qc-actions';
+    var rejectBtn = document.createElement('button'); rejectBtn.className = 'btn btn-danger'; rejectBtn.textContent = '不通过';
+    var passBtn = document.createElement('button'); passBtn.className = 'btn btn-primary'; passBtn.textContent = '通过';
+    actions.appendChild(rejectBtn); actions.appendChild(passBtn);
+    rBody.appendChild(actions);
+
+    // ── QC reviewer comment input ──
+    rBody.appendChild(mkLabel('质检备注（可选）'));
+    var qcNote = document.createElement('textarea'); qcNote.className = 'form-textarea'; qcNote.rows = 2;
+    qcNote.placeholder = '对标注结果的评价或说明'; qcNote.id = 'qc-note-input';
+    rBody.appendChild(qcNote);
+
+    var rejBox = document.createElement('div'); rejBox.className = 'reject-box';
+    rejBox.appendChild(mkLabel('打回原因'));
+    var rejInput = document.createElement('textarea'); rejInput.className = 'form-textarea'; rejInput.rows = 2; rejInput.placeholder = '说明需要修改的问题';
+    var rejConfirm = document.createElement('button'); rejConfirm.className = 'btn btn-danger mt-8'; rejConfirm.style.width = '100%'; rejConfirm.textContent = '确认打回';
+    rejBox.appendChild(rejInput); rejBox.appendChild(rejConfirm);
+    rBody.appendChild(rejBox);
+
+    passBtn.addEventListener('click', function() { doPass(it.task_id); });
+    rejectBtn.addEventListener('click', function() { rejBox.classList.toggle('active'); if (rejBox.classList.contains('active')) rejInput.focus(); });
+    rejConfirm.addEventListener('click', function() {
+      var note = (document.getElementById('qc-note-input')||{}).value || '';
+      var reason = rejInput.value.trim() || '需修改';
+      doReject(it.task_id, note ? reason + '（备注：' + note + '）' : reason);
+    });
+  }
+
+  /* ═══════ Pass / Reject ═══════ */
+  async function doPass(taskId) {
+    try {
+      await api.annotation.review.pass(taskId, { task_id: taskId, result: 'pass' });
+      showToast('已通过', 'success', 1200);
+      await load(currentSkip);  // reload current page
+    } catch(e) { showToast('操作失败: ' + e.message, 'error'); }
+  }
+  async function doReject(taskId, comment) {
+    try {
+      await api.annotation.review.reject(taskId, { task_id: taskId, result: 'reject', comment: comment });
+      showToast('已打回', 'info', 1200);
+      await load(currentSkip);
+    } catch(e) { showToast('操作失败: ' + e.message, 'error'); }
+  }
+
+  /* ═══════ QC Summary (batch-level confirm) ═══════ */
+  async function checkQcSummary() {
+    if (!projectId) return;
+    try {
+      var summary = await api.annotation.qcSummary(projectId);
+      var batches = summary.batches || [];
+      // Find batches where QC is done but not yet confirmed
+      var readyBatches = batches.filter(function(b) { return b.qc_all_done && !b.qc_confirmed && b.stage !== 'completed'; });
+      if (readyBatches.length > 0) {
+        renderQcSummaryPanel(readyBatches);
+      }
+    } catch(e) { /* ignore */ }
+  }
+
+  function renderQcSummaryPanel(readyBatches) {
+    var rBody = document.getElementById('r-body');
+    // Don't overwrite if an item is being reviewed
+    var existing = document.getElementById('qc-summary-panel');
+    if (existing) existing.remove();
+
+    var panel = document.createElement('div'); panel.className = 'qc-summary-panel'; panel.id = 'qc-summary-panel';
+    panel.innerHTML = '<h4>质检汇总</h4>';
+
+    readyBatches.forEach(function(b) {
+      var total = b.qc_sampled || 0;
+      var passed = b.qc_passed_count || 0;
+      var rejected = b.qc_rejected_count || 0;
+      var rate = total > 0 ? Math.round(passed / total * 100) : 0;
+
+      var section = document.createElement('div');
+      section.style.cssText = 'border:1px solid var(--border);padding:12px;margin-bottom:8px;border-radius:4px;background:var(--white)';
+      section.innerHTML =
+        '<div class="font-medium mb-8">批次 ' + b.batch_number + '</div>' +
+        '<div class="qc-stat-row"><span>抽检总数</span><b>' + total + '</b></div>' +
+        '<div class="qc-stat-row"><span>通过</span><b style="color:var(--success)">' + passed + '</b></div>' +
+        '<div class="qc-stat-row"><span>打回</span><b style="color:var(--danger)">' + rejected + '</b></div>' +
+        '<div class="qc-stat-row"><span>通过率</span><b>' + rate + '%</b></div>';
+
+      var actions = document.createElement('div'); actions.className = 'qc-confirm-actions';
+      var rejectAll = document.createElement('button'); rejectAll.className = 'btn btn-danger'; rejectAll.textContent = '打回重标';
+      var passAll = document.createElement('button'); passAll.className = 'btn btn-primary'; passAll.textContent = '整体通过';
+
+      passAll.addEventListener('click', (function(bn) { return function() { confirmBatch(bn, 'pass'); }; })(b.batch_number));
+      rejectAll.addEventListener('click', (function(bn) { return function() { confirmBatch(bn, 'reject'); }; })(b.batch_number));
+
+      actions.appendChild(rejectAll); actions.appendChild(passAll);
+      section.appendChild(actions);
+      panel.appendChild(section);
+    });
+
+    // Insert at bottom of the queue column
+    var qList = document.getElementById('q-list');
+    qList.appendChild(panel);
+  }
+
+  async function confirmBatch(batchNumber, action) {
+    try {
+      await api.annotation.qcConfirm(projectId, { batch_number: batchNumber, action: action });
+      showToast(action === 'pass' ? '批次 ' + batchNumber + ' 已确认通过' : '批次 ' + batchNumber + ' 已打回重标', action === 'pass' ? 'success' : 'info');
+      await load(currentSkip);
+    } catch(e) { showToast('操作失败: ' + e.message, 'error'); }
+  }
+
+  /* ═══════ Nav ═══════ */
+  document.getElementById('btn-prev').addEventListener('click', function() { if (idx > 0) renderItem(idx - 1); });
+  document.getElementById('btn-next').addEventListener('click', function() { if (idx < items.length - 1) renderItem(idx + 1); });
+  document.addEventListener('keydown', function(e) {
+    var tag = document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'ArrowLeft' && idx > 0) renderItem(idx - 1);
+    else if (e.key === 'ArrowRight' && idx < items.length - 1) renderItem(idx + 1);
+    else if (e.key === 'y' || e.key === 'Y') { if (items.length && !items[idx].is_done) doPass(items[idx].task_id); }
+    else if (e.key === 'n' || e.key === 'N') {
+      var box = document.querySelector('.reject-box');
+      if (box) box.classList.toggle('active');
+    }
+  });
+
+  /* ═══════ Visual result renderer ═══════ */
+  function mkLabel(text) {
+    var d = document.createElement('div'); d.className = 'qc-field-label'; d.textContent = text; return d;
+  }
+  function mkDiv(style, text) {
+    var d = document.createElement('div'); d.style.cssText = style; d.textContent = text; return d;
+  }
+  function renderVisualResult(container, r) {
+    if (!r || !r.type) {
+      // Fallback: raw JSON
+      var pre = document.createElement('pre'); pre.className = 'qc-pre';
+      pre.textContent = JSON.stringify(r || {}, null, 2);
+      container.appendChild(pre);
+      return;
+    }
+    var box = document.createElement('div');
+    box.style.cssText = 'border:1px solid var(--border);border-radius:6px;padding:12px;margin-bottom:12px;background:var(--white)';
+
+    if (r.type === 'label') {
+      box.appendChild(mkDiv('font-size:.76rem;color:var(--text-secondary);margin-bottom:6px', '标签选择'));
+      var tags = document.createElement('div'); tags.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
+      (r.labels || []).forEach(function(lb) {
+        var t = document.createElement('span');
+        t.style.cssText = 'display:inline-block;padding:4px 12px;border-radius:4px;font-size:.85rem;font-weight:600;background:var(--gray-800);color:#fff';
+        t.textContent = lb;
+        tags.appendChild(t);
+      });
+      if (!(r.labels||[]).length) tags.appendChild(mkDiv('font-size:.85rem;color:var(--text-secondary)', '（未选择标签）'));
+      box.appendChild(tags);
+
+    } else if (r.type === 'score') {
+      box.appendChild(mkDiv('font-size:.76rem;color:var(--text-secondary);margin-bottom:6px', '评分'));
+      var scores = r.scores || {};
+      Object.keys(scores).forEach(function(target) {
+        var tLabel = document.createElement('div'); tLabel.style.cssText = 'font-weight:600;font-size:.82rem;margin-top:6px'; tLabel.textContent = target;
+        box.appendChild(tLabel);
+        var dims = scores[target] || {};
+        Object.keys(dims).forEach(function(dim) {
+          var row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-between;padding:2px 0;font-size:.82rem';
+          row.innerHTML = '<span style="color:var(--text-secondary)">' + escapeHtml(dim) + '</span><span style="font-weight:700">' + escapeHtml(String(dims[dim])) + '</span>';
+          box.appendChild(row);
+        });
+      });
+
+    } else if (r.type === 'handwrite') {
+      box.appendChild(mkDiv('font-size:.76rem;color:var(--text-secondary);margin-bottom:6px', '手写/编辑'));
+      var fields = r.fields || {};
+      if (r.text && !Object.keys(fields).length) fields = { text: r.text };
+      Object.keys(fields).forEach(function(k) {
+        var fLabel = document.createElement('div'); fLabel.style.cssText = 'font-weight:600;font-size:.82rem;margin-top:4px'; fLabel.textContent = k;
+        var fVal = document.createElement('div');
+        fVal.style.cssText = 'padding:8px;background:var(--gray-50);border:1px solid var(--border);border-radius:4px;font-size:.85rem;white-space:pre-wrap;max-height:200px;overflow:auto';
+        fVal.textContent = String(fields[k] || '');
+        box.appendChild(fLabel); box.appendChild(fVal);
+      });
+
+    } else if (r.type === 'rank') {
+      box.appendChild(mkDiv('font-size:.76rem;color:var(--text-secondary);margin-bottom:6px', r.mode === 'best' ? '选择最佳' : '排序'));
+      if (r.mode === 'best' && r.best) {
+        box.appendChild(mkDiv('font-size:.9rem;font-weight:700;color:var(--success)', '最佳：' + r.best));
+      }
+      if (r.order && r.order.length) {
+        r.order.forEach(function(item, i) {
+          var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;padding:3px 0;font-size:.82rem';
+          row.innerHTML = '<span style="font-weight:700;color:var(--text-secondary);min-width:24px">' + (i+1) + '.</span><span>' + escapeHtml(item) + '</span>';
+          box.appendChild(row);
+        });
+      }
+
+    } else if (r.type === 'bbox2d' || r.type === 'cuboid3d' || r.type === 'tracking3d') {
+      var boxes = r.boxes || r.tracks || [];
+      box.appendChild(mkDiv('font-size:.76rem;color:var(--text-secondary);margin-bottom:6px', (r.type === 'bbox2d' ? '目标框' : '3D包围盒') + '（' + boxes.length + ' 个）'));
+      boxes.slice(0, 10).forEach(function(b, i) {
+        var row = document.createElement('div'); row.style.cssText = 'font-size:.78rem;padding:2px 0;color:var(--text-secondary)';
+        var bInfo = b.label || b.class || '';
+        var bCoords = b.rect ? JSON.stringify(b.rect) : (b.position ? JSON.stringify(b.position) : JSON.stringify(b));
+        row.textContent = '#' + (i+1) + (bInfo ? ': ' + bInfo + ' ' : ': ') + bCoords.substring(0, 50);
+        box.appendChild(row);
+      });
+      if (boxes.length > 10) box.appendChild(mkDiv('font-size:.78rem;color:var(--text-secondary)', '...及其他 ' + (boxes.length - 10) + ' 个'));
+
+    } else {
+      // Unknown type — show JSON
+      var pre = document.createElement('pre'); pre.className = 'qc-pre';
+      pre.textContent = JSON.stringify(r, null, 2);
+      box.appendChild(pre);
+    }
+    container.appendChild(box);
+  }
+
+  load();
+</script>
+</body>
+</html>

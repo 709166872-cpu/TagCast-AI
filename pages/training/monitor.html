@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>训练监控 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">模型训练 · 监控</div>
+        <h1 class="page-title">ChatGLM3-LoRA v2.2</h1>
+        <div class="flex gap-8 items-center mt-8">
+          <span class="badge badge-dark">LoRA</span>
+          <span class="mono text-sm text-secondary">TRN-2026-024</span>
+          <span class="status-dot info">训练中</span>
+          <span class="text-sm text-secondary">· 预计剩余 2h 15min</span>
+        </div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="showToast('训练日志导出已开始，完成后将自动下载', 'success')">导出日志</button>
+        <button class="btn btn-danger" onclick="confirmAction('确定要停止当前训练任务吗？已完成的 Epoch 数据将保留。', () => showToast('训练已停止'))">停止训练</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid mb-32">
+      <div class="stat-card accent">
+        <div class="stat-label">当前 Epoch</div>
+        <div class="stat-value">8 / 20</div>
+        <div class="stat-sub">Step 3,200 / 8,000</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">当前 Loss</div>
+        <div class="stat-value">0.342</div>
+        <div class="stat-sub"><span class="stat-change down" style="color:var(--success)">-0.058</span> 较上一 Epoch</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">学习率</div>
+        <div class="stat-value mono" style="font-size:1.5rem">2e-4</div>
+        <div class="stat-sub">Cosine 调度器</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">训练时长</div>
+        <div class="stat-value">3h 42m</div>
+        <div class="stat-sub">开始于 2026-05-29 10:00</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="monitor-grid mb-32">
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Loss 曲线</h3>
+          <div class="flex gap-8">
+            <span class="text-xs"><span style="display:inline-block;width:12px;height:3px;background:var(--red);margin-right:4px;vertical-align:middle"></span>Train Loss</span>
+            <span class="text-xs"><span style="display:inline-block;width:12px;height:3px;background:var(--info);margin-right:4px;vertical-align:middle"></span>Val Loss</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="chart-placeholder" style="aspect-ratio:2/1">
+            <svg viewBox="0 0 400 150" style="width:100%;height:100%">
+              <line x1="40" y1="10" x2="40" y2="130" stroke="#E8E8E8" stroke-width="1"/>
+              <line x1="40" y1="130" x2="390" y2="130" stroke="#E8E8E8" stroke-width="1"/>
+              <text x="15" y="15" fill="#737373" font-size="8" font-family="monospace">1.2</text>
+              <text x="15" y="55" fill="#737373" font-size="8" font-family="monospace">0.8</text>
+              <text x="15" y="95" fill="#737373" font-size="8" font-family="monospace">0.4</text>
+              <text x="15" y="133" fill="#737373" font-size="8" font-family="monospace">0.0</text>
+              <polyline points="40,20 80,40 120,55 160,68 200,78 240,85 280,92 320,98 350,102" fill="none" stroke="#E60012" stroke-width="2"/>
+              <polyline points="40,25 80,48 120,60 160,72 200,80 240,86 280,93 320,100 350,105" fill="none" stroke="#2563EB" stroke-width="2" stroke-dasharray="4,3"/>
+              <circle cx="350" cy="102" r="3" fill="#E60012"/>
+              <text x="355" y="105" fill="#E60012" font-size="7" font-family="monospace">0.342</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">GPU 资源监控</h3>
+          <span class="text-xs text-secondary">NVIDIA A100 × 2</span>
+        </div>
+        <div class="card-body">
+          <div class="mb-16">
+            <div class="flex justify-between text-sm mb-4"><span>GPU 利用率</span><span class="font-bold">87%</span></div>
+            <div class="progress-bar" style="height:8px"><div class="progress-fill" style="width:87%;background:var(--success)"></div></div>
+          </div>
+          <div class="mb-16">
+            <div class="flex justify-between text-sm mb-4"><span>显存占用</span><span class="font-bold">62.4G / 80G</span></div>
+            <div class="progress-bar" style="height:8px"><div class="progress-fill" style="width:78%;background:var(--warning)"></div></div>
+          </div>
+          <div class="mb-16">
+            <div class="flex justify-between text-sm mb-4"><span>CPU 利用率</span><span class="font-bold">34%</span></div>
+            <div class="progress-bar" style="height:8px"><div class="progress-fill" style="width:34%;background:var(--info)"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-sm mb-4"><span>内存占用</span><span class="font-bold">48G / 128G</span></div>
+            <div class="progress-bar" style="height:8px"><div class="progress-fill" style="width:37.5%;background:var(--info)"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2 gap-24">
+      <!-- Training Config -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">训练配置</h3>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div style="padding:0 24px">
+            <div class="metric-row"><span class="metric-label">基座模型</span><span class="metric-value">ChatGLM3-6B</span></div>
+            <div class="metric-row"><span class="metric-label">训练方式</span><span class="metric-value">LoRA (r=16, α=32)</span></div>
+            <div class="metric-row"><span class="metric-label">训练数据集</span><span class="metric-value">医疗问答对齐 v2.3</span></div>
+            <div class="metric-row"><span class="metric-label">样本数量</span><span class="metric-value">45,230</span></div>
+            <div class="metric-row"><span class="metric-label">Batch Size</span><span class="metric-value">16</span></div>
+            <div class="metric-row"><span class="metric-label">学习率</span><span class="metric-value">2e-4</span></div>
+            <div class="metric-row"><span class="metric-label">Epochs</span><span class="metric-value">20</span></div>
+            <div class="metric-row"><span class="metric-label">调度器</span><span class="metric-value">Cosine Annealing</span></div>
+            <div class="metric-row"><span class="metric-label">精度</span><span class="metric-value">bf16</span></div>
+            <div class="metric-row"><span class="metric-label">Warmup Steps</span><span class="metric-value">200</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Training Logs -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">训练日志</h3>
+          <span class="text-xs text-secondary">实时刷新</span>
+        </div>
+        <div class="card-body" style="padding:0">
+          <div class="log-viewer">
+            <div><span class="log-ts">[13:42:18]</span> Epoch 8/20 — Step 3200/8000 — Loss: 0.342 — LR: 1.8e-4</div>
+            <div><span class="log-ts">[13:41:52]</span> Epoch 8/20 — Step 3196/8000 — Loss: 0.345 — LR: 1.8e-4</div>
+            <div><span class="log-ts">[13:41:26]</span> Epoch 8/20 — Step 3192/8000 — Loss: 0.348 — LR: 1.8e-4</div>
+            <div><span class="log-ts">[13:40:15]</span> Checkpoint saved: checkpoint-epoch8-step3188</div>
+            <div><span class="log-ts">[13:40:14]</span> Epoch 8/20 — Step 3188/8000 — Loss: 0.341 — LR: 1.8e-4</div>
+            <div><span class="log-ts">[13:39:48]</span> Epoch 8/20 — Step 3184/8000 — Loss: 0.350 — LR: 1.8e-4</div>
+            <div><span class="log-warn">[13:38:30] WARN: GPU temperature 78°C — approaching thermal limit</span></div>
+            <div><span class="log-ts">[13:38:22]</span> Epoch 8/20 — Step 3180/8000 — Loss: 0.347 — LR: 1.8e-4</div>
+            <div><span class="log-ts">[13:20:00]</span> ✓ Epoch 7 completed — Avg Loss: 0.400 — Val Loss: 0.418</div>
+            <div><span class="log-ts">[12:58:00]</span> ✓ Epoch 6 completed — Avg Loss: 0.456 — Val Loss: 0.472</div>
+            <div><span class="log-ts">[12:36:00]</span> ✓ Epoch 5 completed — Avg Loss: 0.521 — Val Loss: 0.540</div>
+            <div><span class="log-ts">[10:00:05]</span> Training started on 2x NVIDIA A100 80G</div>
+            <div><span class="log-ts">[10:00:02]</span> Loading model: ChatGLM3-6B + LoRA adapters</div>
+            <div><span class="log-ts">[10:00:00]</span> Initializing training task TRN-2026-024</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('training-tasks', [
+    { label: 'TagCast', href: '/' },
+    { label: '模型训练', href: '/pages/training/tasks.html' },
+    { label: 'ChatGLM3-LoRA v2.2' }
+  ]);
+  Auth.loadUser();
+</script>
+</body>
+</html>

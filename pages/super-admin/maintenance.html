@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>维护工具 — Super Admin — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label" style="color:#7C3AED">维护工具</div>
+        <h1 class="page-title">系统维护</h1>
+        <p class="page-desc">查看数据库、Redis 和存储系统的运行状态与健康指标。</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="refresh()">刷新状态</button>
+      </div>
+    </div>
+
+    <div class="grid grid-2 gap-24 mb-32">
+      <!-- Database -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">PostgreSQL 数据库</div>
+          <span class="status-dot" id="db-status">检查中...</span>
+        </div>
+        <div class="card-body" id="db-info">
+          <div class="skeleton skeleton-card"></div>
+        </div>
+      </div>
+
+      <!-- Redis -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Redis 缓存</div>
+          <span class="status-dot" id="redis-status">检查中...</span>
+        </div>
+        <div class="card-body" id="redis-info">
+          <div class="skeleton skeleton-card"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Table row counts -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">数据表统计</div></div>
+      <div class="card-body" id="table-stats">
+        <div class="skeleton skeleton-card"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/super-admin.js?v=20260602a"></script>
+<script>
+(function() {
+  SuperAdmin.initLayout('sa-maintenance');
+  SuperAdmin.setPageTitle('维护工具');
+
+  var tableNames = {
+    users: '用户', datasets: '数据集', samples: '样本',
+    annotation_tasks: '标注任务', evaluations: '评测任务',
+    operation_logs: '操作日志'
+  };
+
+  window.refresh = async function() {
+    try {
+      var data = await SuperAdmin.apiGet('/maintenance/health');
+
+      // Database
+      var dbEl = document.getElementById('db-status');
+      dbEl.className = 'status-dot ' + (data.database.ok ? 'success' : 'danger');
+      dbEl.textContent = data.database.ok ? '正常' : '异常';
+
+      var pool = data.database.pool;
+      document.getElementById('db-info').innerHTML =
+        '<div class="metric-row"><span class="metric-label">连接池大小</span><span class="metric-value">' + pool.pool_size + '</span></div>' +
+        '<div class="metric-row"><span class="metric-label">使用中连接</span><span class="metric-value">' + pool.checked_out + '</span></div>' +
+        '<div class="metric-row"><span class="metric-label">溢出连接</span><span class="metric-value">' + pool.overflow + '</span></div>';
+
+      // Redis
+      var redisEl = document.getElementById('redis-status');
+      redisEl.className = 'status-dot ' + (data.redis.ok ? 'success' : 'danger');
+      redisEl.textContent = data.redis.ok ? '正常' : '不可用';
+
+      if (data.redis.ok) {
+        document.getElementById('redis-info').innerHTML =
+          '<div class="metric-row"><span class="metric-label">内存使用</span><span class="metric-value">' + (data.redis.used_memory_human || '—') + '</span></div>' +
+          '<div class="metric-row"><span class="metric-label">连接客户端数</span><span class="metric-value">' + (data.redis.connected_clients || '—') + '</span></div>';
+      } else {
+        document.getElementById('redis-info').innerHTML = '<div class="text-sm text-secondary">Redis 不可用，Token 黑名单和速率限制可能受影响</div>';
+      }
+
+      // Table counts
+      var tc = data.table_counts;
+      var html = '<div class="grid grid-3 gap-16">';
+      Object.entries(tc).forEach(function(entry) {
+        html += '<div class="stat-card" style="border:1px solid var(--border);padding:16px">' +
+          '<div class="stat-label">' + (tableNames[entry[0]] || entry[0]) + '</div>' +
+          '<div class="stat-value" style="font-size:1.5rem">' + formatNumber(entry[1]) + '</div>' +
+          '<div class="stat-sub">' + entry[0] + '</div></div>';
+      });
+      html += '</div>';
+      document.getElementById('table-stats').innerHTML = html;
+
+    } catch (e) { showToast('加载系统状态失败: ' + e.message, 'error'); }
+  };
+
+  refresh();
+})();
+</script>
+</body>
+</html>

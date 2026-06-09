@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VQA 标注 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>.img-canvas{background:var(--gray-100);border:1px solid var(--border);min-height:300px;display:flex;align-items:center;justify-content:center}.placeholder-img{width:400px;height:280px;background:linear-gradient(135deg,#e0e0e0 25%,#d0d0d0 50%,#e0e0e0 75%);display:flex;align-items:center;justify-content:center;font-size:3rem;color:var(--gray-400)}</style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page" style="padding:0;display:flex;flex-direction:column;flex:1">
+    <div class="workspace-toolbar" style="padding:8px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <div class="flex items-center gap-8">
+        <a href="projects.html" class="btn btn-sm btn-ghost">← 返回</a>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <span class="font-bold text-sm">产品图片 VQA</span>
+        <span class="badge badge-blue">VQA</span>
+        <span class="mono text-xs text-secondary">PRJ-2026-014</span>
+      </div>
+      <div class="flex items-center gap-8">
+        <span class="text-xs text-secondary">1,200 / 5,000</span>
+        <div class="progress-bar" style="width:100px;height:4px"><div class="progress-fill" style="width:24%"></div></div>
+        <span class="text-xs font-bold">24%</span>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <button class="btn btn-sm btn-secondary">保存</button>
+        <button class="btn btn-sm btn-primary">提交审核</button>
+      </div>
+    </div>
+    <div class="workspace-layout">
+      <div class="workspace-panel">
+        <div class="workspace-panel-header"><h4>标注队列</h4><span class="text-xs text-secondary">3,800 剩余</span></div>
+        <div class="workspace-panel-body">
+          <div class="queue-item active"><span class="q-num">#1201</span><span class="q-preview">vqa_scene_1201.jpg</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#1202</span><span class="q-preview">vqa_scene_1202.jpg</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#1203</span><span class="q-preview">vqa_scene_1203.jpg</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#1204</span><span class="q-preview">vqa_scene_1204.jpg</span><span class="q-status flagged"></span></div>
+        </div>
+      </div>
+      <div class="workspace-canvas">
+        <div class="workspace-toolbar">
+          <span class="text-xs font-bold uppercase" style="letter-spacing:.1em;color:var(--text-secondary)">样本 #1201</span>
+          <div style="width:1px;height:20px;background:var(--border)"></div>
+          <button class="toolbar-btn">← 上一条</button>
+          <button class="toolbar-btn">下一条 →</button>
+          <div style="width:1px;height:20px;background:var(--border)"></div>
+          <button class="toolbar-btn">🔍 放大</button>
+          <button class="toolbar-btn">🚩 标记</button>
+        </div>
+        <div class="workspace-main" style="flex-direction:column;align-items:stretch;padding:24px;gap:20px;overflow-y:auto">
+          <div class="img-canvas"><div class="placeholder-img">🖼️</div></div>
+          <div>
+            <div class="text-xs font-bold uppercase text-secondary mb-8" style="letter-spacing:.1em">问题 (Question)</div>
+            <div style="padding:16px;border:1px solid var(--border);font-size:.95rem;background:var(--white)">这张图片中有几个人？他们在做什么？</div>
+          </div>
+          <div>
+            <div class="flex justify-between items-center mb-8">
+              <div class="text-xs font-bold uppercase text-secondary" style="letter-spacing:.1em">回答 (Answer)</div>
+              <button class="btn btn-sm btn-ghost">使用 AI 建议</button>
+            </div>
+            <textarea class="form-textarea" style="min-height:120px;font-size:.9rem;line-height:1.8" placeholder="根据图片内容回答问题...">图片中有3个人。左边两人站在柜台前正在选购商品，右边一人是店员，正在帮顾客拿取货架上的产品。</textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">回答类型</label>
+              <select class="form-select">
+                <option selected>描述性</option>
+                <option>计数</option>
+                <option>是/否</option>
+                <option>选择</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">难度评估</label>
+              <select class="form-select">
+                <option>简单</option>
+                <option selected>中等</option>
+                <option>困难</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="workspace-panel" style="border-left:1px solid var(--border);border-right:none">
+        <div class="workspace-panel-header"><h4>AI 辅助</h4></div>
+        <div class="workspace-panel-body" style="padding:16px 20px">
+          <div class="ai-panel">
+            <div class="ai-title">AI 回答建议</div>
+            <div class="ai-suggestion">图片中有 3 个人，2 名顾客在选购，1 名店员在协助。</div>
+            <div class="ai-confidence"><span>置信度</span><div class="conf-bar"><div class="conf-fill" style="width:78%"></div></div><span>78%</span></div>
+            <div class="ai-actions"><button class="ai-btn accept">采纳</button><button class="ai-btn">编辑</button><button class="ai-btn">拒绝</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+if (!Auth.requireAuth()) throw new Error('redirect');
+initAdminLayout('annotation-projects',[{label:'TagCast',href:'/'},{label:'标注项目',href:'/pages/annotation/projects.html'},{label:'VQA 标注'}]);
+  Auth.loadUser();</script>
+</body>
+</html>

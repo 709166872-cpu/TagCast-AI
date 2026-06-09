@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新建评测 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+
+    <div class="page-header">
+      <div class="section-label">模型评测 · 新建</div>
+      <h1 class="page-title">新建评测任务</h1>
+      <p class="page-desc">选择待评测模型、评测类型与指标体系，配置评测参数。</p>
+    </div>
+
+    <!-- Wizard -->
+    <div class="wizard-steps">
+      <div class="wizard-step active"><div class="step-num">1</div><span class="step-text">基本信息</span></div>
+      <div class="wizard-step"><div class="step-num">2</div><span class="step-text">评测配置</span></div>
+      <div class="wizard-step"><div class="step-num">3</div><span class="step-text">确认启动</span></div>
+    </div>
+
+    <h3 class="section-heading">评测配置</h3>
+    <div class="card mb-32" id="eval-config-form">
+      <div class="card-body">
+        <div class="form-group" data-field="evalName">
+          <label class="form-label" for="eval-name">评测名称</label>
+          <input class="form-input" id="eval-name" name="evalName" type="text" placeholder="如: ChatGLM3-LoRA v2.2 综合评测">
+        </div>
+        <div class="form-row">
+          <div class="form-group" data-field="modelName">
+            <label class="form-label" for="eval-model">模型名称</label>
+            <input class="form-input" id="eval-model" name="modelName" type="text" placeholder="模型名称">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="eval-model-version">模型版本</label>
+            <input class="form-input" id="eval-model-version" type="text" placeholder="如: v2.1">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="eval-dataset">评测数据集</label>
+            <select class="form-select" id="eval-dataset">
+              <option value="">加载中...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="eval-type">评测类型</label>
+            <select class="form-select" id="eval-type">
+              <option value="auto">自动评测</option>
+              <option value="human">人工盲评</option>
+              <option value="compare">对比评测</option>
+            </select>
+          </div>
+        </div>
+        <h4 class="mt-24 mb-16">评测指标</h4>
+        <div class="flex flex-col gap-12" id="metrics-list">
+          <div style="color:var(--text-secondary);font-size:13px">加载中...</div>
+        </div>
+        <div class="form-row mt-24">
+          <div class="form-group">
+            <label class="form-label" for="eval-pass-threshold">通过阈值</label>
+            <input class="form-input" id="eval-pass-threshold" type="number" value="90">
+            <div class="form-hint">综合评分低于此值标记为「未通过」</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-12">
+      <a class="btn btn-secondary" href="tasks.html">取消</a>
+      <button class="btn btn-primary btn-arrow" id="btn-start">启动评测</button>
+    </div>
+
+  </div>
+</div>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+
+  initAdminLayout('eval-tasks', [
+    { label: 'TagCast', href: '/' },
+    { label: '模型评测', href: '/pages/evaluation/tasks.html' },
+    { label: '新建评测' }
+  ]);
+  Auth.loadUser();
+
+  (async function() {
+    try {
+      var result = await api.datasets.list({ limit: 100 });
+      var select = document.getElementById('eval-dataset');
+      select.innerHTML = '<option value="">请选择评测数据集</option>';
+      result.items.forEach(function(d) {
+        var opt = document.createElement('option');
+        opt.value = d.id;
+        opt.textContent = d.name + ' (' + (d.sample_count || 0) + ' 样本)';
+        select.appendChild(opt);
+      });
+    } catch (e) {}
+
+    try {
+      var metricsData = await api.evaluation.metrics();
+      var container = document.getElementById('metrics-list');
+      container.innerHTML = metricsData.metrics.map(function(m) {
+        return '<label class="form-check"><input type="checkbox" name="metrics" value="' + m.key + '" checked> ' + m.name + ' (' + m.key + ') — ' + m.description + '</label>';
+      }).join('');
+    } catch (e) {}
+  })();
+
+  var validator = FormValidator(document.getElementById('eval-config-form'), {
+    evalName: { required: true, minLength: 2, message: '请输入评测名称' },
+    modelName: { required: true, message: '请输入模型名称' },
+  });
+
+  document.getElementById('btn-start').addEventListener('click', async function() {
+    if (!validator.validateAll()) {
+      showToast('请修正表单中的错误', 'error');
+      return;
+    }
+
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = '启动中...';
+
+    var checkedMetrics = [];
+    document.querySelectorAll('input[name="metrics"]:checked').forEach(function(cb) {
+      checkedMetrics.push(cb.value);
+    });
+
+    try {
+      await api.evaluation.create({
+        name: document.getElementById('eval-name').value.trim(),
+        model_name: document.getElementById('eval-model').value.trim(),
+        model_version: document.getElementById('eval-model-version').value.trim() || null,
+        dataset_id: parseInt(document.getElementById('eval-dataset').value) || null,
+        eval_type: document.getElementById('eval-type').value,
+        metrics: { selected: checkedMetrics },
+        pass_threshold: parseInt(document.getElementById('eval-pass-threshold').value) || 90,
+      });
+      showToast('评测任务已创建！', 'success');
+      setTimeout(function() { location.href = 'tasks.html'; }, 1000);
+    } catch (err) {
+      showToast('创建失败: ' + err.message, 'error');
+      btn.disabled = false;
+      btn.textContent = '启动评测';
+    }
+  });
+</script>
+</body>
+</html>

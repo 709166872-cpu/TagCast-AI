@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>成员详情 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>
+    .member-avatar{width:72px;height:72px;border-radius:50%;background:var(--gray-200);display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;color:var(--gray-600)}
+    .perm-grid{display:grid;grid-template-columns:160px repeat(4,1fr);gap:0;border:1px solid var(--border)}
+    .perm-cell{padding:10px 12px;border-bottom:1px solid var(--border);border-right:1px solid var(--border);font-size:.8rem;display:flex;align-items:center;justify-content:center}
+    .perm-cell:last-child{border-right:none}
+    .perm-header{background:var(--gray-50);font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.05em}
+    .perm-label{justify-content:flex-start;font-weight:500}
+  </style>
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">系统 · 团队管理 · 成员详情</div>
+        <h1 class="page-title">成员详情</h1>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-secondary" href="team.html">← 返回团队</a>
+      </div>
+    </div>
+
+    <div class="grid grid-2 gap-24">
+      <!-- Left: Basic Info -->
+      <div>
+        <div class="card mb-24">
+          <div class="card-header"><h3 class="card-title">基本信息</h3></div>
+          <div class="card-body">
+            <div class="flex gap-20 items-center mb-24">
+              <div class="member-avatar">TB</div>
+              <div>
+                <div class="font-bold" style="font-size:1.1rem">Thomas Bauer</div>
+                <div class="text-sm text-secondary">t.bauer@company.com</div>
+                <div class="flex gap-8 items-center mt-8">
+                  <span class="badge badge-blue">算法工程师</span>
+                  <span class="status-dot success">在线</span>
+                </div>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">姓名</label>
+                <input class="form-input" type="text" value="Thomas Bauer">
+              </div>
+              <div class="form-group">
+                <label class="form-label">工号</label>
+                <input class="form-input" type="text" value="OP-5219" readonly>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">邮箱</label>
+              <input class="form-input" type="email" value="t.bauer@company.com">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">角色</label>
+                <select class="form-select">
+                  <option>标注员</option>
+                  <option>审核员</option>
+                  <option selected>算法工程师</option>
+                  <option>项目经理</option>
+                  <option>管理员</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">状态</label>
+                <select class="form-select">
+                  <option selected>活跃</option>
+                  <option>停用</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Permissions -->
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">模块权限</h3></div>
+          <div class="card-body" style="padding:16px 24px">
+            <div class="perm-grid">
+              <div class="perm-cell perm-header perm-label">模块</div>
+              <div class="perm-cell perm-header">查看</div>
+              <div class="perm-cell perm-header">创建/编辑</div>
+              <div class="perm-cell perm-header">删除</div>
+              <div class="perm-cell perm-header">导出</div>
+
+              <div class="perm-cell perm-label">数据管理</div>
+              <div class="perm-cell"><input type="checkbox" checked style="accent-color:var(--red)"></div>
+              <div class="perm-cell"><input type="checkbox" checked style="accent-color:var(--red)"></div>
+              <div class="perm-cell"><input type="checkbox" style="accent-color:var(--red)"></div>
+              <div class="perm-cell"><input type="checkbox" checked style="accent-color:var(--red)"></div>
+
+              <div class="perm-cell perm-label">数据标注</div>
+              <div class="perm-cell"><input type="checkbox" checked style="accent-color:var(--red)"></div>
+              <div class="perm-cell"><input type="checkbox" checked style="accent-color:var(--red)"></div>
+              <div class="perm-cell"><input type="checkbox" style="accent-color:var(--red)"></div>
+              <div class="perm-cell"><input type="checkbox" checked style="accent-color:var(--red)"></div>
+
+              <div class="perm-cell perm-label">模型训练</div>
+              <div class="perm-cell"><input type="checkbox" checked style="accent-color:var(--red)"></div>
+              <div class="perm-cell"><input type="checkbox" checked style="accent-color:var(--red)"></div>
+              <div class="perm-cell"><input type="checkbox" checked style="accent-color:var(--red)"></div>
+              <div class="perm-cell"><input type="checkbox" checked style="accent-color:var(--red)"></div>
+
+              <div class="perm-cell perm-label">模型评测</div>
+              <div class="perm-cell"><input type="checkbox" checked style="accent-color:var(--red)"></div>
+              <div class="perm-cell"><input type="checkbox" checked style="accent-color:var(--red)"></div>
+              <div class="perm-cell"><input type="checkbox" style="accent-color:var(--red)"></div>
+              <div class="perm-cell"><input type="checkbox" checked style="accent-color:var(--red)"></div>
+
+              <div class="perm-cell perm-label" style="border-bottom:none">系统管理</div>
+              <div class="perm-cell" style="border-bottom:none"><input type="checkbox" style="accent-color:var(--red)"></div>
+              <div class="perm-cell" style="border-bottom:none"><input type="checkbox" style="accent-color:var(--red)"></div>
+              <div class="perm-cell" style="border-bottom:none"><input type="checkbox" style="accent-color:var(--red)"></div>
+              <div class="perm-cell" style="border-bottom:none"><input type="checkbox" style="accent-color:var(--red)"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Projects & Stats -->
+      <div>
+        <!-- Stats -->
+        <div class="card mb-24">
+          <div class="card-header"><h3 class="card-title">工作统计</h3></div>
+          <div class="card-body">
+            <div class="grid grid-2 gap-16">
+              <div>
+                <div class="text-xs text-secondary">本月标注量</div>
+                <div class="font-bold mt-4" style="font-size:1.2rem">—</div>
+              </div>
+              <div>
+                <div class="text-xs text-secondary">本月训练任务</div>
+                <div class="font-bold mt-4" style="font-size:1.2rem">6</div>
+              </div>
+              <div>
+                <div class="text-xs text-secondary">审核通过率</div>
+                <div class="font-bold mt-4" style="font-size:1.2rem">—</div>
+              </div>
+              <div>
+                <div class="text-xs text-secondary">最近活跃</div>
+                <div class="font-bold mt-4 mono" style="font-size:1rem">13:55 今天</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Projects -->
+        <div class="card mb-24">
+          <div class="card-header">
+            <h3 class="card-title">参与项目</h3>
+            <span class="text-xs text-secondary">共 4 个</span>
+          </div>
+          <div class="card-body" style="padding:0">
+            <table class="data-table" style="border:none">
+              <thead>
+                <tr><th>项目名称</th><th>角色</th><th>加入时间</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="text-sm font-medium">自动驾驶场景分割</td>
+                  <td><span class="badge badge-blue">算法</span></td>
+                  <td class="mono text-sm">2026-04-10</td>
+                </tr>
+                <tr>
+                  <td class="text-sm font-medium">交通监控目标跟踪</td>
+                  <td><span class="badge badge-blue">算法</span></td>
+                  <td class="mono text-sm">2026-04-15</td>
+                </tr>
+                <tr>
+                  <td class="text-sm font-medium">语音转写校对</td>
+                  <td><span class="badge badge-dark">标注</span></td>
+                  <td class="mono text-sm">2026-05-01</td>
+                </tr>
+                <tr>
+                  <td class="text-sm font-medium">ChatGLM3-LoRA v2.2 训练</td>
+                  <td><span class="badge badge-blue">算法</span></td>
+                  <td class="mono text-sm">2026-05-29</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">近期操作</h3></div>
+          <div class="card-body" style="padding:0">
+            <div class="timeline" style="padding:0 24px">
+              <div class="timeline-item">
+                <div class="timeline-dot blue"></div>
+                <div class="timeline-content">
+                  <div class="timeline-title">创建训练任务 ChatGLM3-LoRA v2.2</div>
+                  <div class="timeline-desc">TRN-2026-024 · LoRA 微调</div>
+                </div>
+                <div class="timeline-time">13:55</div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot green"></div>
+                <div class="timeline-content">
+                  <div class="timeline-title">完成标注任务批次提交</div>
+                  <div class="timeline-desc">自动驾驶场景分割 · 120 样本</div>
+                </div>
+                <div class="timeline-time">11:20</div>
+              </div>
+              <div class="timeline-item">
+                <div class="timeline-dot blue"></div>
+                <div class="timeline-content">
+                  <div class="timeline-title">查看评测报告</div>
+                  <div class="timeline-desc">ChatGLM3-LoRA v2.1 · 评分 94.2</div>
+                </div>
+                <div class="timeline-time">昨天</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex justify-between items-center mt-32">
+      <button class="btn btn-danger" onclick="confirmAction('确定停用该账户吗？停用后成员将无法登录。', function(){ showToast('账户已停用', 'info') })">停用账户</button>
+      <div class="flex gap-12">
+        <a class="btn btn-secondary" href="team.html">取消</a>
+        <button class="btn btn-primary" onclick="withLoading(this, function(){ showToast('成员信息已更新', 'success') })">保存修改</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('sys-team', [
+    { label: 'TagCast', href: '/' },
+    { label: '系统', href: 'settings.html' },
+    { label: '团队管理', href: 'team.html' },
+    { label: 'Thomas Bauer' }
+  ]);
+  Auth.loadUser();
+</script>
+</body>
+</html>

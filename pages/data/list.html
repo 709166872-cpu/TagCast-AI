@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数据管理 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260603b">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">数据管理</div>
+        <h1 class="page-title">数据集列表</h1>
+        <p class="page-desc">管理所有数据集。支持导入、预览、清洗、版本控制与数据集拆分。</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-primary" href="create.html">+ 创建数据集</a>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid mb-32" id="ds-stats">
+      <div class="stat-card accent">
+        <div class="stat-label">数据集总数</div>
+        <div class="stat-value" id="ds-total">—</div>
+        <div class="stat-sub">全部数据集</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">总样本量</div>
+        <div class="stat-value" id="ds-samples">—</div>
+        <div class="stat-sub">跨所有数据集</div>
+      </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="flex justify-between items-center mb-24">
+      <div class="filter-tabs" data-tabs>
+        <div class="filter-tab active" data-type="">全部</div>
+        <div class="filter-tab" data-type="text">文本</div>
+        <div class="filter-tab" data-type="image">图像</div>
+        <div class="filter-tab" data-type="audio">音频</div>
+        <div class="filter-tab" data-type="video">视频</div>
+        <div class="filter-tab" data-type="3d">3D</div>
+      </div>
+      <div class="flex gap-8">
+        <input class="form-input" type="text" id="ds-search" placeholder="搜索数据集..." style="width:200px;height:36px;font-size:13px">
+      </div>
+    </div>
+
+    <!-- Batch actions bar -->
+    <div id="batch-bar" class="ws-batch-bar" style="display:none;margin-bottom:12px">
+      <span class="text-sm">已选 <b id="batch-count">0</b> 个数据集</span>
+      <button class="btn btn-sm btn-danger" id="btn-batch-delete">批量删除</button>
+    </div>
+
+    <!-- Data Table -->
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="col-checkbox"><input type="checkbox" class="row-checkbox"></th>
+          <th>数据集名称</th>
+          <th>类型</th>
+          <th>样本数</th>
+          <th>状态</th>
+          <th>更新时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="ds-tbody">
+        <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-secondary)">加载中...</td></tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div id="ds-pagination"></div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+
+  initAdminLayout('data-list', [
+    { label: 'TagCast', href: '/' },
+    { label: '数据管理' }
+  ]);
+  Auth.loadUser();
+
+  var currentPage = 1;
+  var pageSize = 20;
+  var currentType = '';
+  var currentSearch = '';
+
+  var typeMap = { text:'文本', image:'图像', audio:'音频', video:'视频', '3d':'3D' };
+  var typeBadge = { text:'badge-dark', image:'badge-blue', audio:'badge-green', video:'badge-yellow', '3d':'badge-gray' };
+  var statusMap = { pending:'待处理', cleaning:'清洗中', ready:'就绪', annotating:'标注中', completed:'已完成' };
+  var statusDot = { pending:'pending', cleaning:'info', ready:'success', annotating:'warning', completed:'success' };
+
+  async function loadDatasets() {
+    var params = { skip: (currentPage - 1) * pageSize, limit: pageSize };
+    if (currentType) params.type = currentType;
+    if (currentSearch) params.search = currentSearch;
+
+    try {
+      var result = await api.datasets.list(params);
+      document.getElementById('ds-total').textContent = result.total;
+
+      var tbody = document.getElementById('ds-tbody');
+      if (result.items.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state" style="padding:40px 0"><div class="empty-icon">📂</div><div class="empty-title">暂无数据集</div><div class="empty-desc">点击上方按钮创建第一个数据集</div></div></td></tr>';
+        document.getElementById('ds-pagination').innerHTML = '';
+        return;
+      }
+
+      tbody.innerHTML = '';
+      result.items.forEach(function(d) {
+        var date = formatDate(d.updated_at || d.created_at);
+        var tr = document.createElement('tr');
+
+        var tdCb = document.createElement('td');
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'row-checkbox'; cb.dataset.id = d.id;
+        tdCb.appendChild(cb);
+
+        var tdName = document.createElement('td');
+        var nameLink = document.createElement('a'); nameLink.href = 'detail.html?id=' + encodeURIComponent(d.id); nameLink.className = 'font-semibold'; nameLink.textContent = d.name;
+        var verDiv = document.createElement('div'); verDiv.className = 'text-xs text-secondary mono'; verDiv.textContent = 'v' + d.version;
+        tdName.appendChild(nameLink); tdName.appendChild(verDiv);
+
+        var tdType = document.createElement('td');
+        var badge = document.createElement('span'); badge.className = 'badge ' + (typeBadge[d.type] || 'badge-dark'); badge.textContent = typeMap[d.type] || d.type;
+        tdType.appendChild(badge);
+
+        var tdCount = document.createElement('td'); tdCount.className = 'mono'; tdCount.textContent = (d.sample_count || 0).toLocaleString();
+
+        var tdStatus = document.createElement('td');
+        var statusSpan = document.createElement('span'); statusSpan.className = 'status-dot ' + (statusDot[d.status] || 'pending'); statusSpan.textContent = statusMap[d.status] || d.status;
+        tdStatus.appendChild(statusSpan);
+
+        var tdDate = document.createElement('td'); tdDate.className = 'mono text-sm'; tdDate.textContent = date;
+
+        var tdActions = document.createElement('td'); tdActions.className = 'col-actions';
+        var viewLink = document.createElement('a'); viewLink.href = 'detail.html?id=' + encodeURIComponent(d.id); viewLink.textContent = '查看';
+        var editLink = document.createElement('a'); editLink.href = 'edit.html?id=' + encodeURIComponent(d.id); editLink.textContent = '编辑';
+        var delBtn = document.createElement('button'); delBtn.className = 'danger'; delBtn.textContent = '删除';
+        delBtn.addEventListener('click', (function(id, name) { return function() { deleteDataset(id, name); }; })(d.id, d.name));
+        tdActions.appendChild(viewLink); tdActions.appendChild(editLink); tdActions.appendChild(delBtn);
+
+        tr.appendChild(tdCb); tr.appendChild(tdName); tr.appendChild(tdType); tr.appendChild(tdCount); tr.appendChild(tdStatus); tr.appendChild(tdDate); tr.appendChild(tdActions);
+        tbody.appendChild(tr);
+      });
+
+      batch.rewire();
+
+      var totalPages = Math.ceil(result.total / pageSize);
+      if (totalPages > 1) {
+        Pagination(document.getElementById('ds-pagination'), {
+          current: currentPage,
+          totalPages: totalPages,
+          totalItems: result.total,
+          perPage: pageSize,
+          onPageChange: function(p) { currentPage = p; loadDatasets(); }
+        });
+      } else {
+        document.getElementById('ds-pagination').innerHTML = '';
+      }
+
+    } catch (err) {
+      showToast('加载数据集失败: ' + err.message, 'error');
+    }
+  }
+
+  function deleteDataset(id, name) {
+    confirmAction('确定要删除数据集「' + name + '」吗？此操作不可撤销。', async function() {
+      try {
+        await api.datasets.delete(id);
+        showToast('数据集已删除', 'success');
+        loadDatasets();
+      } catch (err) {
+        showToast('删除失败: ' + err.message, 'error');
+      }
+    });
+  }
+
+  var batch = TableBatch({
+    table: document.querySelector('.data-table'),
+    bar: document.getElementById('batch-bar'),
+    countEl: document.getElementById('batch-count')
+  });
+
+  document.getElementById('btn-batch-delete').addEventListener('click', function() {
+    var ids = batch.selectedIds().map(function(x) { return parseInt(x); });
+    if (!ids.length) return;
+    confirmAction('确定批量删除选中的 ' + ids.length + ' 个数据集吗？此操作不可撤销。', async function() {
+      try {
+        var res = await api.datasets.batchDelete(ids);
+        showToast(res.message || ('已删除 ' + ids.length + ' 个数据集'), 'success');
+        loadDatasets();
+      } catch (err) {
+        showToast('批量删除失败: ' + err.message, 'error');
+      }
+    });
+  });
+
+  document.querySelectorAll('.filter-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.filter-tab').forEach(function(t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      currentType = tab.dataset.type || '';
+      currentPage = 1;
+      loadDatasets();
+    });
+  });
+
+  var searchTimer;
+  document.getElementById('ds-search').addEventListener('input', function() {
+    clearTimeout(searchTimer);
+    var val = this.value;
+    searchTimer = setTimeout(function() {
+      currentSearch = val.trim();
+      currentPage = 1;
+      loadDatasets();
+    }, 300);
+  });
+
+  loadDatasets();
+</script>
+</body>
+</html>

@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系统设置 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="page-header">
+      <div class="section-label">系统设置</div>
+      <h1 class="page-title">系统设置</h1>
+      <p class="page-desc">配置平台全局参数、存储、模型服务与通知规则。</p>
+    </div>
+
+    <!-- Settings Tabs -->
+    <div class="tabs mb-32" data-tabs>
+      <div class="tab active" data-target="general">基本设置</div>
+      <div class="tab" data-target="storage">存储配置</div>
+      <div class="tab" data-target="model">模型服务</div>
+      <div class="tab" data-target="notification">通知设置</div>
+      <div class="tab" data-target="security">安全</div>
+    </div>
+
+    <!-- General Settings -->
+    <div data-tab-panel="general">
+      <div class="grid grid-2 gap-24">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">平台信息</h3></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">平台名称</label>
+              <input class="form-input" type="text" value="TagCast">
+            </div>
+            <div class="form-group">
+              <label class="form-label">组织名称</label>
+              <input class="form-input" type="text" value="AI Data Team">
+            </div>
+            <div class="form-group">
+              <label class="form-label">默认语言</label>
+              <select class="form-select">
+                <option selected>简体中文</option>
+                <option>English</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">时区</label>
+              <select class="form-select">
+                <option>Asia/Shanghai (UTC+8)</option>
+                <option>Europe/Berlin (UTC+1)</option>
+                <option>America/New_York (UTC-5)</option>
+              </select>
+            </div>
+            <button class="btn btn-primary mt-8">保存</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">标注默认配置</h3></div>
+          <div class="card-body">
+            <div class="form-group">
+              <label class="form-label">默认审核流程</label>
+              <select class="form-select">
+                <option>三级审核（标注→初审→终审）</option>
+                <option>二级审核（标注→审核）</option>
+                <option>单级审核（仅标注）</option>
+              </select>
+              <div class="form-hint">新建项目将默认使用此审核流程</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">质量抽检比例</label>
+              <input class="form-input" type="number" value="10" min="1" max="100">
+              <div class="form-hint">随机抽取百分比进行质量抽检</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">最低通过评分</label>
+              <input class="form-input" type="number" value="85" min="0" max="100">
+              <div class="form-hint">低于此评分的标注结果将自动标记为「需复审」</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">一致性阈值 (Kappa)</label>
+              <input class="form-input" type="number" value="0.75" min="0" max="1" step="0.05">
+              <div class="form-hint">多人标注一致性低于此值时发出警告</div>
+            </div>
+            <button class="btn btn-primary mt-8">保存</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-24">
+        <div class="card-header"><h3 class="card-title">数据导出格式</h3></div>
+        <div class="card-body">
+          <p class="text-sm text-secondary mb-16">配置各模态数据的默认导出格式。</p>
+          <div class="grid grid-3 gap-16">
+            <div class="form-group">
+              <label class="form-label">文本数据</label>
+              <select class="form-select">
+                <option>JSON (默认)</option>
+                <option>JSONL</option>
+                <option>CSV</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">图像标注</label>
+              <select class="form-select">
+                <option>COCO JSON (默认)</option>
+                <option>Pascal VOC XML</option>
+                <option>YOLO TXT</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">音频标注</label>
+              <select class="form-select">
+                <option>JSON (默认)</option>
+                <option>CTM</option>
+                <option>TextGrid</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-primary mt-8">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Storage Settings (hidden by default) -->
+    <div data-tab-panel="storage" style="display:none">
+      <div class="card mb-24">
+        <div class="card-header">
+          <h3 class="card-title">存储用量</h3>
+        </div>
+        <div class="card-body">
+          <div class="flex justify-between items-center mb-8">
+            <span class="text-sm">已用 284G / 配额 500G</span>
+            <span class="text-sm font-bold">56.8%</span>
+          </div>
+          <div class="progress-bar" style="height:8px"><div class="progress-fill" style="width:56.8%"></div></div>
+          <div class="grid grid-4 gap-16 mt-24">
+            <div>
+              <div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">数据集</div>
+              <div class="font-bold mt-4">198G</div>
+            </div>
+            <div>
+              <div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">模型</div>
+              <div class="font-bold mt-4">62G</div>
+            </div>
+            <div>
+              <div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">日志</div>
+              <div class="font-bold mt-4">18G</div>
+            </div>
+            <div>
+              <div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">缓存</div>
+              <div class="font-bold mt-4">6G</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">对象存储连接</h3></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">存储类型</label>
+              <select class="form-select">
+                <option>阿里云 OSS</option>
+                <option>AWS S3</option>
+                <option>MinIO</option>
+                <option>本地存储</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Endpoint</label>
+              <input class="form-input" type="text" placeholder="oss-cn-hangzhou.aliyuncs.com">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Access Key</label>
+              <input class="form-input" type="password" value="••••••••••••">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Secret Key</label>
+              <input class="form-input" type="password" value="••••••••••••••••">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bucket 名称</label>
+            <input class="form-input" type="text" value="tagcast-prod">
+          </div>
+          <div class="flex gap-8">
+            <button class="btn btn-secondary">测试连接</button>
+            <button class="btn btn-primary">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Model Service (hidden by default) -->
+    <div data-tab-panel="model" style="display:none">
+      <div class="card mb-24">
+        <div class="card-header">
+          <h3 class="card-title">API 密钥管理</h3>
+          <button class="btn btn-sm btn-primary">+ 创建密钥</button>
+        </div>
+        <div class="card-body" style="padding:0">
+          <table class="data-table" style="border:none">
+            <thead><tr><th>名称</th><th>密钥 (前缀)</th><th>权限</th><th>创建时间</th><th>操作</th></tr></thead>
+            <tbody>
+              <tr>
+                <td class="font-medium">生产环境</td>
+                <td class="mono text-sm">sk-prod-****7f3a</td>
+                <td><span class="badge badge-dark">读写</span></td>
+                <td class="mono text-sm">2026-04-01</td>
+                <td class="col-actions"><button>刷新</button><button class="danger">吊销</button></td>
+              </tr>
+              <tr>
+                <td class="font-medium">测试环境</td>
+                <td class="mono text-sm">sk-test-****2b91</td>
+                <td><span class="badge badge-outline">只读</span></td>
+                <td class="mono text-sm">2026-05-10</td>
+                <td class="col-actions"><button>刷新</button><button class="danger">吊销</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">模型 Endpoint 配置</h3></div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">预标注模型 API</label>
+              <input class="form-input" type="text" placeholder="https://api.example.com/v1/predict">
+              <div class="form-hint">用于 AI 辅助标注的模型推理接口</div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">训练集群地址</label>
+              <input class="form-input" type="text" placeholder="https://train.example.com">
+              <div class="form-hint">GPU 训练集群的调度接口</div>
+            </div>
+          </div>
+          <button class="btn btn-primary mt-8">保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notification Settings (hidden by default) -->
+    <div data-tab-panel="notification" style="display:none">
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">通知规则</h3></div>
+        <div class="card-body">
+          <p class="text-sm text-secondary mb-24">配置各类事件的通知方式。支持站内信、邮件和 Webhook。</p>
+          <table class="data-table" style="border:none">
+            <thead>
+              <tr><th>事件</th><th style="text-align:center">站内信</th><th style="text-align:center">邮件</th><th style="text-align:center">Webhook</th></tr>
+            </thead>
+            <tbody>
+              <tr><td class="font-medium">标注任务完成</td><td class="text-center"><input type="checkbox" checked style="accent-color:var(--red)"></td><td class="text-center"><input type="checkbox" style="accent-color:var(--red)"></td><td class="text-center"><input type="checkbox" style="accent-color:var(--red)"></td></tr>
+              <tr><td class="font-medium">审核结果（通过/打回）</td><td class="text-center"><input type="checkbox" checked style="accent-color:var(--red)"></td><td class="text-center"><input type="checkbox" checked style="accent-color:var(--red)"></td><td class="text-center"><input type="checkbox" style="accent-color:var(--red)"></td></tr>
+              <tr><td class="font-medium">训练任务完成/失败</td><td class="text-center"><input type="checkbox" checked style="accent-color:var(--red)"></td><td class="text-center"><input type="checkbox" checked style="accent-color:var(--red)"></td><td class="text-center"><input type="checkbox" checked style="accent-color:var(--red)"></td></tr>
+              <tr><td class="font-medium">评测报告生成</td><td class="text-center"><input type="checkbox" checked style="accent-color:var(--red)"></td><td class="text-center"><input type="checkbox" style="accent-color:var(--red)"></td><td class="text-center"><input type="checkbox" style="accent-color:var(--red)"></td></tr>
+              <tr><td class="font-medium">质量分低于阈值</td><td class="text-center"><input type="checkbox" checked style="accent-color:var(--red)"></td><td class="text-center"><input type="checkbox" checked style="accent-color:var(--red)"></td><td class="text-center"><input type="checkbox" checked style="accent-color:var(--red)"></td></tr>
+              <tr><td class="font-medium">成员权限变更</td><td class="text-center"><input type="checkbox" checked style="accent-color:var(--red)"></td><td class="text-center"><input type="checkbox" checked style="accent-color:var(--red)"></td><td class="text-center"><input type="checkbox" style="accent-color:var(--red)"></td></tr>
+            </tbody>
+          </table>
+          <div class="mt-24">
+            <div class="form-group">
+              <label class="form-label">Webhook URL</label>
+              <input class="form-input" type="text" placeholder="https://hooks.slack.com/services/...">
+              <div class="form-hint">支持 Slack / 飞书 / 钉钉 Webhook</div>
+            </div>
+          </div>
+          <button class="btn btn-primary">保存通知设置</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Security (hidden by default) -->
+    <div data-tab-panel="security" style="display:none">
+      <div class="grid grid-2 gap-24">
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">登录安全</h3></div>
+          <div class="card-body">
+            <div class="flex flex-col gap-16">
+              <label class="form-check"><input type="checkbox" checked> 强制双因素认证 (MFA)</label>
+              <label class="form-check"><input type="checkbox" checked> 登录失败 5 次后锁定账户</label>
+              <label class="form-check"><input type="checkbox"> 仅允许企业邮箱注册</label>
+              <label class="form-check"><input type="checkbox" checked> 登录会话 24 小时过期</label>
+            </div>
+            <button class="btn btn-primary mt-24">保存</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">数据安全</h3></div>
+          <div class="card-body">
+            <div class="flex flex-col gap-16">
+              <label class="form-check"><input type="checkbox" checked> 数据传输 TLS 加密</label>
+              <label class="form-check"><input type="checkbox" checked> 数据存储 AES-256 加密</label>
+              <label class="form-check"><input type="checkbox" checked> 操作日志不可篡改</label>
+              <label class="form-check"><input type="checkbox"> 自动 PII 脱敏（全局）</label>
+            </div>
+            <button class="btn btn-primary mt-24">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('sys-settings', [
+    { label: 'TagCast', href: '/' },
+    { label: '系统设置' }
+  ]);
+  Auth.loadUser();
+
+  // Only super_admin can access this page
+  (function() {
+    var u; try { u = JSON.parse(localStorage.getItem('df_user')); } catch(e) {}
+    if (!u || u.role !== 'super_admin') {
+      document.querySelector('.page').innerHTML =
+        '<div class="empty-state" style="padding:80px 0"><div class="empty-icon">🔒</div>' +
+        '<div class="empty-title">无权访问</div><div class="empty-desc">系统设置仅限超级管理员查看</div>' +
+        '<a href="' + TagCast.resolveHref('/pages/dashboard.html') + '" class="btn btn-primary" style="margin-top:16px">返回工作台</a></div>';
+      throw new Error('access denied');
+    }
+  })();
+
+  document.querySelectorAll('[data-tab-panel] .btn-primary').forEach(function(btn) {
+    if (btn.textContent.includes('保存')) {
+      btn.addEventListener('click', function() {
+        withLoading(this, function() {
+          showToast('设置已保存', 'success');
+        });
+      });
+    }
+  });
+
+  var testBtn = document.querySelector('[data-tab-panel="storage"] .btn-secondary');
+  if (testBtn) {
+    testBtn.addEventListener('click', function() {
+      withLoading(this, function() {
+        showToast('连接测试成功', 'success');
+      });
+    });
+  }
+</script>
+</body>
+</html>

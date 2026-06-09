@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>图像评测 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>.eval-canvas{background:var(--gray-100);border:1px solid var(--border);min-height:350px;display:flex;align-items:center;justify-content:center}.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.compare-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-secondary);margin-bottom:8px;text-align:center}</style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page" style="padding:0;display:flex;flex-direction:column;flex:1">
+    <div class="workspace-toolbar" style="padding:8px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <div class="flex items-center gap-8">
+        <a href="tasks.html" class="btn btn-sm btn-ghost">← 返回</a>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <span class="font-bold text-sm">YOLO-FT v1.2 检测评测</span>
+        <span class="badge badge-dark">自动评测</span>
+      </div>
+      <div class="flex items-center gap-8">
+        <span class="text-xs text-secondary">已评 850 / 1,000</span>
+        <div class="progress-bar" style="width:100px;height:4px"><div class="progress-fill" style="width:85%;background:var(--success)"></div></div>
+        <span class="text-xs font-bold">85%</span>
+      </div>
+    </div>
+    <div class="workspace-layout">
+      <div class="workspace-panel">
+        <div class="workspace-panel-header"><h4>评测样本</h4><span class="text-xs text-secondary">150 剩余</span></div>
+        <div class="workspace-panel-body">
+          <div class="queue-item active"><span class="q-num">#851</span><span class="q-preview">test_img_0851.jpg</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#852</span><span class="q-preview">test_img_0852.jpg</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#853</span><span class="q-preview">test_img_0853.jpg</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#854</span><span class="q-preview">test_img_0854.jpg</span><span class="q-status pending"></span></div>
+        </div>
+      </div>
+      <div class="workspace-canvas">
+        <div class="workspace-toolbar">
+          <span class="text-xs font-bold uppercase" style="letter-spacing:.1em;color:var(--text-secondary)">样本 #851</span>
+          <div style="width:1px;height:20px;background:var(--border)"></div>
+          <button class="toolbar-btn">← 上一条</button>
+          <button class="toolbar-btn">下一条 →</button>
+        </div>
+        <div class="workspace-main" style="flex-direction:column;align-items:stretch;padding:24px;gap:16px;overflow-y:auto">
+          <div class="compare-grid">
+            <div>
+              <div class="compare-label">真实标注 (Ground Truth)</div>
+              <div class="eval-canvas" style="min-height:250px"><div style="font-size:2rem;color:var(--gray-400)">🏷️ GT 标注</div></div>
+            </div>
+            <div>
+              <div class="compare-label">模型预测 (Prediction)</div>
+              <div class="eval-canvas" style="min-height:250px"><div style="font-size:2rem;color:var(--gray-400)">🤖 模型输出</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body" style="padding:16px">
+              <h4 style="font-size:.85rem;font-weight:700;margin-bottom:12px">该样本指标</h4>
+              <div class="grid grid-4 gap-16">
+                <div><div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">mAP</div><div class="font-bold mt-4 text-success">92.3%</div></div>
+                <div><div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">IoU</div><div class="font-bold mt-4">0.84</div></div>
+                <div><div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">检测数</div><div class="font-bold mt-4">5 / 6</div></div>
+                <div><div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">误检</div><div class="font-bold mt-4 text-warning">1</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="workspace-panel" style="border-left:1px solid var(--border);border-right:none">
+        <div class="workspace-panel-header"><h4>累计指标</h4></div>
+        <div class="workspace-panel-body" style="padding:16px 20px">
+          <div style="font-size:.82rem;line-height:2.2">
+            <div class="flex justify-between"><span>mAP@50</span><span class="font-bold">87.6%</span></div>
+            <div class="flex justify-between"><span>mAP@75</span><span class="font-bold">72.1%</span></div>
+            <div class="flex justify-between"><span>平均 IoU</span><span class="font-bold">0.79</span></div>
+            <div class="flex justify-between"><span>Precision</span><span class="font-bold">91.2%</span></div>
+            <div class="flex justify-between"><span>Recall</span><span class="font-bold">84.8%</span></div>
+            <div class="flex justify-between"><span>F1 Score</span><span class="font-bold">87.9%</span></div>
+          </div>
+          <div class="divider-line"></div>
+          <div class="flex justify-between"><span class="font-medium">通过阈值</span><span class="font-bold">mAP@50 ≥ 90%</span></div>
+          <div class="flex justify-between mt-8"><span class="font-medium">当前状态</span><span class="font-bold text-red">未通过</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+if (!Auth.requireAuth()) throw new Error('redirect');
+initAdminLayout('eval-tasks',[{label:'TagCast',href:'/'},{label:'模型评测',href:'/pages/evaluation/tasks.html'},{label:'图像评测'}]);
+  Auth.loadUser();</script>
+</body>
+</html>

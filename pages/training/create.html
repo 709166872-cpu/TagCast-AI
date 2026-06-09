@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>新建训练 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+
+    <div class="page-header">
+      <div class="section-label">模型训练 · 新建</div>
+      <h1 class="page-title">新建训练任务</h1>
+      <p class="page-desc">选择基座模型、训练方式与数据集，配置超参数，发起微调训练。</p>
+    </div>
+
+    <!-- Wizard -->
+    <div class="wizard-steps">
+      <div class="wizard-step active"><div class="step-num">1</div><span class="step-text">基座模型</span></div>
+      <div class="wizard-step"><div class="step-num">2</div><span class="step-text">训练数据</span></div>
+      <div class="wizard-step"><div class="step-num">3</div><span class="step-text">超参数</span></div>
+      <div class="wizard-step"><div class="step-num">4</div><span class="step-text">确认启动</span></div>
+    </div>
+
+    <!-- Step 1: Base Model -->
+    <h3 class="section-heading">选择基座模型</h3>
+    <div class="grid grid-3 gap-16 mb-32">
+      <div class="select-card selected" onclick="selectCard(this)">
+        <div class="card-label">ChatGLM3-6B</div>
+        <div class="card-desc mt-4">清华 · 6B 参数 · 中英双语</div>
+        <div class="mono text-xs text-secondary mt-8">推荐用于中文 QA / 对话</div>
+      </div>
+      <div class="select-card" onclick="selectCard(this)">
+        <div class="card-label">LLaMA3-8B</div>
+        <div class="card-desc mt-4">Meta · 8B 参数 · 多语言</div>
+        <div class="mono text-xs text-secondary mt-8">推荐用于通用任务</div>
+      </div>
+      <div class="select-card" onclick="selectCard(this)">
+        <div class="card-label">Qwen2-7B</div>
+        <div class="card-desc mt-4">阿里 · 7B 参数 · 中英双语</div>
+        <div class="mono text-xs text-secondary mt-8">推荐用于分类 / 理解</div>
+      </div>
+      <div class="select-card" onclick="selectCard(this)">
+        <div class="card-label">Whisper-Large-v3</div>
+        <div class="card-desc mt-4">OpenAI · 语音识别模型</div>
+        <div class="mono text-xs text-secondary mt-8">推荐用于语音转写</div>
+      </div>
+      <div class="select-card" onclick="selectCard(this)">
+        <div class="card-label">YOLOv8-L</div>
+        <div class="card-desc mt-4">Ultralytics · 目标检测</div>
+        <div class="mono text-xs text-secondary mt-8">推荐用于图像/视频检测</div>
+      </div>
+      <div class="select-card" onclick="selectCard(this)">
+        <div class="card-label">自定义模型</div>
+        <div class="card-desc mt-4">上传 HuggingFace 模型</div>
+        <div class="mono text-xs text-secondary mt-8">model_id 或本地路径</div>
+      </div>
+    </div>
+
+    <!-- Step 1b: Training Method -->
+    <h3 class="section-heading">训练方式</h3>
+    <div class="grid grid-3 gap-16 mb-32">
+      <div class="select-card selected" onclick="selectMethod(this)">
+        <div class="card-label">LoRA</div>
+        <div class="card-desc mt-4">低秩适配，显存占用小，训练速度快</div>
+        <div class="text-xs text-success font-bold mt-8">推荐 · 需 ~16G 显存</div>
+      </div>
+      <div class="select-card" onclick="selectMethod(this)">
+        <div class="card-label">QLoRA</div>
+        <div class="card-desc mt-4">量化 LoRA，进一步降低显存需求</div>
+        <div class="text-xs text-secondary mt-8">需 ~8G 显存</div>
+      </div>
+      <div class="select-card" onclick="selectMethod(this)">
+        <div class="card-label">Full Fine-tuning</div>
+        <div class="card-desc mt-4">全参数微调，效果最优但资源消耗大</div>
+        <div class="text-xs text-warning mt-8">需 ~80G 显存</div>
+      </div>
+    </div>
+
+    <!-- Step 2: Training Data -->
+    <h3 class="section-heading">训练数据</h3>
+    <div class="card mb-32" id="training-data-form">
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group" data-field="dataset">
+            <label class="form-label" for="trn-dataset">数据集</label>
+            <select class="form-select" id="trn-dataset" name="dataset">
+              <option value="">请选择数据集</option>
+              <option value="medical-qa-v2.3">医疗问答对齐数据 v2.3 (45,230 样本)</option>
+              <option value="customer-service-v3">智能客服对话 v3 (18,200 样本)</option>
+              <option value="product-image-v1.0">产品图片分类数据 v1.0 (32,100 样本)</option>
+              <option value="speech-transcribe-v2.0">语音转写训练集 v2.0 (8,750 样本)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="trn-data-split">数据拆分</label>
+            <select class="form-select" id="trn-data-split" name="dataSplit">
+              <option value="default" selected>使用数据集默认拆分 (80/10/10)</option>
+              <option value="custom">自定义拆分</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group" data-field="taskName">
+          <label class="form-label" for="trn-task-name">任务名称</label>
+          <input class="form-input" id="trn-task-name" name="taskName" type="text" placeholder="如: ChatGLM3-LoRA v2.2">
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Hyperparameters -->
+    <h3 class="section-heading">超参数配置</h3>
+    <div class="card mb-32">
+      <div class="card-body">
+        <div class="flex gap-8 mb-24 items-center">
+          <span class="toolbar-sample-label">预设模板：</span>
+          <div class="filter-tabs" data-tabs>
+            <div class="filter-tab active">快速验证</div>
+            <div class="filter-tab">标准训练</div>
+            <div class="filter-tab">精细调优</div>
+            <div class="filter-tab">自定义</div>
+          </div>
+        </div>
+        <div class="grid grid-3 gap-16">
+          <div class="form-group">
+            <label class="form-label" for="trn-epochs">Epochs</label>
+            <input class="form-input" id="trn-epochs" name="epochs" type="number" value="20">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="trn-batch-size">Batch Size</label>
+            <input class="form-input" id="trn-batch-size" name="batchSize" type="number" value="16">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="trn-learning-rate">学习率 (Learning Rate)</label>
+            <input class="form-input" id="trn-learning-rate" name="learningRate" type="text" value="2e-4">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="trn-lora-rank">LoRA Rank (r)</label>
+            <input class="form-input" id="trn-lora-rank" name="loraRank" type="number" value="16">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="trn-lora-alpha">LoRA Alpha (α)</label>
+            <input class="form-input" id="trn-lora-alpha" name="loraAlpha" type="number" value="32">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="trn-warmup-steps">Warmup Steps</label>
+            <input class="form-input" id="trn-warmup-steps" name="warmupSteps" type="number" value="200">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="trn-scheduler">调度器 (Scheduler)</label>
+            <select class="form-select" id="trn-scheduler" name="scheduler">
+              <option value="cosine" selected>Cosine Annealing</option>
+              <option value="linear">Linear</option>
+              <option value="constant">Constant</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="trn-precision">精度 (Precision)</label>
+            <select class="form-select" id="trn-precision" name="precision">
+              <option value="bf16" selected>bf16</option>
+              <option value="fp16">fp16</option>
+              <option value="fp32">fp32</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="trn-gpu-count">GPU 数量</label>
+            <select class="form-select" id="trn-gpu-count" name="gpuCount">
+              <option value="1">1× A100 80G</option>
+              <option value="2" selected>2× A100 80G</option>
+              <option value="4">4× A100 80G</option>
+            </select>
+          </div>
+        </div>
+        <h4 class="mt-24 mb-16">自动化</h4>
+        <div class="flex flex-col gap-12">
+          <label class="form-check" for="trn-auto-eval"><input type="checkbox" id="trn-auto-eval" name="autoEval" checked> 训练完成后自动触发评测</label>
+          <label class="form-check" for="trn-auto-deploy"><input type="checkbox" id="trn-auto-deploy" name="autoDeploy"> 评测通过后自动部署至测试环境</label>
+          <label class="form-check" for="trn-save-checkpoint"><input type="checkbox" id="trn-save-checkpoint" name="saveCheckpoint" checked> 每 epoch 保存 checkpoint</label>
+          <label class="form-check" for="trn-early-stopping"><input type="checkbox" id="trn-early-stopping" name="earlyStopping" checked> Early Stopping (patience=3)</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 4: Summary -->
+    <div class="card mb-32">
+      <div class="card-header"><h3 class="card-title">配置摘要</h3></div>
+      <div class="card-body p-0">
+        <div class="px-24">
+          <div class="metric-row"><span class="metric-label">基座模型</span><span class="metric-value">ChatGLM3-6B</span></div>
+          <div class="metric-row"><span class="metric-label">训练方式</span><span class="metric-value">LoRA (r=16, α=32)</span></div>
+          <div class="metric-row"><span class="metric-label">训练数据</span><span class="metric-value">医疗问答对齐 v2.3 · 45,230 样本</span></div>
+          <div class="metric-row"><span class="metric-label">预计时长</span><span class="metric-value">~6 小时 (2× A100)</span></div>
+          <div class="metric-row"><span class="metric-label">预计显存</span><span class="metric-value">~62G / 160G</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-12">
+      <a class="btn btn-secondary" href="tasks.html">取消</a>
+      <button class="btn btn-primary btn-arrow" id="btn-start">启动训练</button>
+    </div>
+
+  </div>
+</div>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('training-tasks', [
+    { label: 'TagCast', href: '/' },
+    { label: '模型训练', href: '/pages/training/tasks.html' },
+    { label: '新建训练' }
+  ]);
+  Auth.loadUser();
+
+  function selectCard(el) {
+    el.closest('.grid').querySelectorAll('.select-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+  function selectMethod(el) {
+    el.closest('.grid').querySelectorAll('.select-card').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+
+  const validator = FormValidator(document.getElementById('training-data-form'), {
+    dataset: { required: true, message: '请选择训练数据集' },
+    taskName: { required: true, minLength: 2, message: '请输入任务名称' },
+  });
+
+  document.getElementById('btn-start').addEventListener('click', function() {
+    if (validator.validateAll()) {
+      withLoading(this, () => {
+        showToast('训练任务已启动！', 'success');
+        setTimeout(() => { location.href = 'monitor.html'; }, 1500);
+      });
+    } else {
+      showToast('请修正表单中的错误', 'error');
+    }
+  });
+</script>
+</body>
+</html>

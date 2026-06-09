@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>主流大模型对比 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260604c">
+  <style>
+    /* ===== Compare Page — Design System Extension v2 ===== */
+
+    /* ---------- Tab Navigation ---------- */
+    .compare-tabs{
+      display:flex;gap:4px;padding:6px;background:var(--gray-50);
+      border:1px solid var(--border);margin-bottom:32px;
+    }
+    .compare-tab{
+      padding:10px 24px;font-size:.75rem;font-weight:700;letter-spacing:.08em;
+      text-transform:uppercase;color:var(--text-secondary);cursor:pointer;
+      transition:all .2s ease;
+      display:flex;align-items:center;gap:8px;user-select:none;
+      border:1px solid transparent;
+    }
+    .compare-tab:hover{color:var(--text);background:var(--white);border-color:var(--border)}
+    .compare-tab.active{
+      color:var(--white);background:var(--black);border-color:var(--black);
+    }
+    .compare-tab .tab-count{
+      font-size:.64rem;font-weight:800;background:rgba(0,0,0,.06);color:var(--text-secondary);
+      padding:2px 8px;min-width:22px;text-align:center;
+      transition:all .2s ease;
+    }
+    .compare-tab.active .tab-count{background:var(--red);color:var(--white)}
+    .tab-panel{display:none}
+    .tab-panel.active{display:block}
+
+    /* ---------- Stats Bar ---------- */
+    .stats-grid{
+      display:grid;grid-template-columns:repeat(5,1fr);gap:0;
+      border:1px solid var(--border);margin-bottom:36px;
+      box-shadow:var(--shadow-sm);
+    }
+    .stat-card{
+      background:var(--white);padding:28px 24px;text-align:center;
+      border-right:1px solid var(--border);
+      position:relative;
+      transition:background .2s ease;
+    }
+    .stat-card:last-child{border-right:none}
+    .stat-card:hover{background:var(--gray-50)}
+    .stat-card::before{
+      content:'';position:absolute;top:0;left:0;right:0;height:3px;
+      background:var(--gray-200);transition:background .2s ease;
+    }
+    .stat-card:first-child::before{background:var(--red)}
+    .stat-card .sv{
+      font-size:2.2rem;font-weight:900;color:var(--text);line-height:1;
+      font-family:var(--font-mono);letter-spacing:-.02em;
+    }
+    .stat-card .sl{
+      font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+      color:var(--text-secondary);margin-top:10px;
+    }
+    .stat-card .ss{font-size:.72rem;color:var(--text-muted);margin-top:6px}
+
+    /* ---------- Filter Bar ---------- */
+    .filter-bar{
+      display:flex;align-items:center;gap:12px;padding:14px 20px;
+      background:var(--gray-50);border:1px solid var(--border);
+      margin-bottom:20px;flex-wrap:wrap;
+    }
+    .filter-group{display:flex;align-items:center;gap:8px}
+    .filter-label{
+      font-size:.66rem;font-weight:700;text-transform:uppercase;
+      letter-spacing:.1em;color:var(--text-muted);
+    }
+    .filter-select{
+      padding:7px 30px 7px 12px;font-size:.82rem;border:1px solid var(--border);
+      background:var(--white);cursor:pointer;appearance:none;
+      transition:border-color .2s ease,box-shadow .2s ease;
+      background-image:url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L5 5L9 1' stroke='%23737373' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-repeat:no-repeat;background-position:right 10px center;
+    }
+    .filter-select:focus{border-color:var(--gray-400);box-shadow:0 0 0 3px rgba(0,0,0,.04)}
+    .filter-search{
+      padding:7px 14px;font-size:.82rem;border:1px solid var(--border);
+      width:240px;background:var(--white);
+      transition:border-color .2s ease,box-shadow .2s ease;
+    }
+    .filter-search:focus{border-color:var(--gray-400);box-shadow:0 0 0 3px rgba(0,0,0,.04)}
+    .filter-search::placeholder{color:var(--gray-400)}
+    .filter-reset{
+      padding:7px 16px;font-size:.72rem;font-weight:700;letter-spacing:.06em;
+      text-transform:uppercase;color:var(--text-secondary);border:1px solid var(--border);
+      cursor:pointer;transition:all .2s ease;background:var(--white);
+    }
+    .filter-reset:hover{background:var(--black);color:var(--white);border-color:var(--black)}
+
+    /* ---------- Type Tags ---------- */
+    .tt{
+      display:inline-flex;align-items:center;padding:4px 12px;
+      font-size:.68rem;font-weight:700;letter-spacing:.04em;
+      text-transform:uppercase;white-space:nowrap;
+      border-radius:2px;
+    }
+    .tt-base{background:#EEF2FF;color:#4338CA;border:1px solid #E0E7FF}
+    .tt-instruct{background:#ECFDF5;color:#059669;border:1px solid #D1FAE5}
+    .tt-vl{background:#FEF3C7;color:#D97706;border:1px solid #FDE68A}
+    .tt-code{background:#F3E8FF;color:#7C3AED;border:1px solid #E9D5FF}
+    .tt-thinking{background:#FCE7F3;color:#BE185D;border:1px solid #FBCFE8}
+    .tt-ocr{background:#E0F2FE;color:#0284C7;border:1px solid #BAE6FD}
+
+    /* ---------- License Tags ---------- */
+    .lt{
+      display:inline-flex;align-items:center;gap:4px;padding:4px 12px;
+      font-size:.68rem;font-weight:700;letter-spacing:.04em;white-space:nowrap;
+      border-radius:2px;
+    }
+    .lt-open{background:var(--success-light);color:var(--success);border:1px solid #BBF7D0}
+    .lt-custom{background:var(--warning-light);color:var(--warning);border:1px solid #FDE68A}
+    .lt-unknown{background:var(--gray-100);color:var(--gray-500);border:1px solid var(--gray-200)}
+
+    /* ---------- Data Tables ---------- */
+    .tbl-wrap{
+      overflow-x:auto;border:1px solid var(--border);
+      box-shadow:var(--shadow-sm);
+    }
+    .tbl{width:100%;min-width:1100px;border-spacing:0}
+    .tbl thead th{
+      padding:14px 16px;font-size:.68rem;font-weight:700;letter-spacing:.1em;
+      text-transform:uppercase;color:var(--text-secondary);text-align:left;
+      background:var(--gray-50);border-bottom:2px solid var(--border);
+      white-space:nowrap;position:sticky;top:0;z-index:10;cursor:pointer;user-select:none;
+      transition:color .15s ease;
+    }
+    .tbl thead th:hover{color:var(--text)}
+    .tbl thead th .sort-icon{opacity:.25;margin-left:4px;font-size:.6rem;transition:all .15s ease}
+    .tbl thead th.sorted .sort-icon{opacity:1;color:var(--red)}
+    .tbl tbody td{
+      padding:14px 16px;font-size:.84rem;
+      border-bottom:1px solid var(--border);vertical-align:middle;
+      transition:background .1s ease;
+    }
+    .tbl tbody tr{transition:background .1s ease}
+    .tbl tbody tr:hover{background:#FAFAFA}
+    .tbl tbody tr:hover td{background:transparent}
+    .tbl tbody tr:last-child td{border-bottom:none}
+
+    /* Cell helpers */
+    .c-model{min-width:280px}
+    .c-vendor{min-width:130px}
+    .c-type{min-width:110px}
+    .c-params{min-width:110px}
+    .c-license{min-width:100px}
+    .c-dl{min-width:110px}
+    .c-link{min-width:80px}
+
+    .m-name{font-size:.88rem;font-weight:700;color:var(--text);line-height:1.35}
+    .m-id{
+      font-family:var(--font-mono);font-size:.7rem;color:var(--text-muted);
+      margin-top:3px;word-break:break-all;
+      opacity:.7;transition:opacity .15s ease;
+    }
+    .tbl tbody tr:hover .m-id{opacity:1}
+
+    .v-cell{display:flex;align-items:center;gap:10px}
+    .v-avatar{
+      width:30px;height:30px;border-radius:50%;
+      background:linear-gradient(135deg,var(--gray-100),var(--gray-200));
+      display:flex;align-items:center;justify-content:center;
+      font-size:.65rem;font-weight:800;color:var(--gray-600);flex-shrink:0;
+      border:1px solid var(--border);
+    }
+    .v-name{font-size:.84rem;font-weight:600}
+
+    .p-val{font-family:var(--font-mono);font-size:.84rem;font-weight:700}
+    .p-bar{
+      width:80px;height:5px;background:var(--gray-100);margin-top:6px;
+      overflow:hidden;border-radius:3px;
+    }
+    .p-bar-fill{
+      height:100%;background:linear-gradient(90deg,var(--red),#FF4D5A);
+      transition:width .4s ease;border-radius:3px;
+    }
+
+    .dl-val{font-family:var(--font-mono);font-size:.84rem;font-weight:700}
+    .dl-likes{font-size:.72rem;color:var(--text-muted);margin-top:2px}
+
+    .fw-tags{display:flex;flex-wrap:wrap;gap:4px}
+    .fw-tag{
+      padding:3px 8px;font-size:.66rem;font-weight:600;
+      background:var(--gray-50);color:var(--gray-600);
+      border:1px solid var(--gray-200);border-radius:2px;
+    }
+
+    .link-btn{
+      display:inline-flex;align-items:center;gap:4px;padding:5px 12px;
+      font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+      color:var(--text);border:1px solid var(--border);
+      transition:all .2s ease;white-space:nowrap;
+    }
+    .link-btn:hover{
+      background:var(--black);color:var(--white);border-color:var(--black);
+      transform:translateY(-1px);box-shadow:0 2px 4px rgba(0,0,0,.1);
+    }
+
+    .update-time{font-family:var(--font-mono);font-size:.74rem;color:var(--text-secondary)}
+
+    /* ---------- Pagination ---------- */
+    .pagination{
+      display:flex;align-items:center;justify-content:space-between;
+      padding:20px 0;margin-top:20px;border-top:1px solid var(--border);
+      flex-wrap:wrap;gap:12px;
+    }
+    .page-info{font-size:.8rem;color:var(--text-secondary)}
+    .page-info strong{color:var(--text);font-weight:700}
+    .page-btns{display:flex;gap:4px}
+    .page-btn{
+      padding:7px 13px;font-size:.75rem;font-weight:700;border:1px solid var(--border);
+      cursor:pointer;transition:all .15s ease;background:var(--white);color:var(--text);
+      min-width:36px;text-align:center;
+    }
+    .page-btn:hover{background:var(--gray-50);border-color:var(--gray-300)}
+    .page-btn.active{background:var(--black);color:var(--white);border-color:var(--black)}
+    .page-btn:disabled{opacity:.25;cursor:not-allowed;background:var(--gray-50)}
+
+    /* ---------- Flagship Cards ---------- */
+    .flagship-grid{
+      display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px;
+    }
+    .flagship-card{
+      background:var(--white);padding:28px;display:flex;flex-direction:column;gap:14px;
+      border:1px solid var(--border);
+      transition:all .25s ease;position:relative;
+    }
+    .flagship-card::before{
+      content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+      background:var(--gray-200);transition:background .25s ease;
+    }
+    .flagship-card:hover{
+      border-color:var(--gray-300);
+      box-shadow:0 4px 12px rgba(0,0,0,.06);
+      transform:translateY(-2px);
+    }
+    .flagship-card:hover::before{background:var(--red)}
+    .flagship-card .fc-top{display:flex;justify-content:space-between;align-items:flex-start}
+    .flagship-card .fc-vendor{
+      font-size:.7rem;font-weight:700;color:var(--text-muted);
+      text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;
+    }
+    .flagship-card .fc-name{font-size:1.1rem;font-weight:800;color:var(--text);line-height:1.25}
+    .flagship-card .fc-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .flagship-card .fc-stats{
+      display:flex;gap:28px;margin-top:auto;padding-top:16px;
+      border-top:1px solid var(--border);
+    }
+    .flagship-card .fc-stat{display:flex;flex-direction:column;gap:4px}
+    .flagship-card .fc-stat-val{
+      font-family:var(--font-mono);font-size:.9rem;font-weight:700;
+      letter-spacing:-.01em;
+    }
+    .flagship-card .fc-stat-label{
+      font-size:.64rem;font-weight:600;text-transform:uppercase;
+      letter-spacing:.08em;color:var(--text-muted);
+    }
+    .flagship-card .fc-link{
+      display:inline-flex;align-items:center;gap:4px;font-size:.7rem;font-weight:700;
+      letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary);
+      transition:all .2s ease;padding:4px 0;
+    }
+    .flagship-card .fc-link:hover{color:var(--red);letter-spacing:.08em}
+
+    /* ---------- Vendor Cards ---------- */
+    .vendor-grid{
+      display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;
+      margin-bottom:36px;
+    }
+    .vendor-card{
+      background:var(--white);padding:24px;display:flex;flex-direction:column;gap:10px;
+      border:1px solid var(--border);
+      transition:all .25s ease;
+    }
+    .vendor-card:hover{
+      border-color:var(--gray-300);
+      box-shadow:0 4px 12px rgba(0,0,0,.06);
+      transform:translateY(-2px);
+    }
+    .vendor-card .vc-top{display:flex;justify-content:space-between;align-items:center}
+    .vendor-card .vc-name{font-size:1rem;font-weight:800}
+    .vendor-card .vc-count{
+      font-family:var(--font-mono);font-size:1.6rem;font-weight:900;
+      color:var(--text);letter-spacing:-.02em;
+    }
+    .vendor-card .vc-org{font-family:var(--font-mono);font-size:.72rem;color:var(--text-muted)}
+    .vendor-card .vc-bar{
+      width:100%;height:5px;background:var(--gray-100);margin-top:10px;
+      border-radius:3px;overflow:hidden;
+    }
+    .vendor-card .vc-bar-fill{
+      height:100%;background:linear-gradient(90deg,var(--red),#FF4D5A);
+      transition:width .6s ease;border-radius:3px;
+    }
+    .vendor-card .vc-label{
+      font-size:.68rem;font-weight:600;text-transform:uppercase;
+      letter-spacing:.08em;color:var(--text-secondary);margin-top:4px;
+    }
+
+    /* Vendor chart */
+    .vendor-chart{margin-bottom:36px}
+    .vendor-chart .vc-row{
+      display:flex;align-items:center;gap:14px;padding:10px 0;
+      border-bottom:1px solid var(--gray-100);
+      transition:background .1s ease;
+    }
+    .vendor-chart .vc-row:hover{background:var(--gray-50);margin:0 -8px;padding:10px 8px}
+    .vendor-chart .vc-row:last-child{border-bottom:none}
+    .vendor-chart .vc-row-name{
+      width:100px;font-size:.84rem;font-weight:700;
+      text-align:right;flex-shrink:0;
+    }
+    .vendor-chart .vc-row-bar{
+      flex:1;height:28px;background:var(--gray-50);position:relative;
+      overflow:hidden;border:1px solid var(--gray-100);
+    }
+    .vendor-chart .vc-row-fill{
+      height:100%;background:linear-gradient(90deg,var(--red),#FF4D5A);
+      position:absolute;left:0;top:0;transition:width .7s ease;
+    }
+    .vendor-chart .vc-row-val{
+      position:absolute;right:10px;top:50%;transform:translateY(-50%);
+      font-family:var(--font-mono);font-size:.74rem;font-weight:700;color:var(--text);
+    }
+    .vendor-chart .vc-row-fill .vc-row-val-inner{
+      position:absolute;right:10px;top:50%;transform:translateY(-50%);
+      font-family:var(--font-mono);font-size:.74rem;font-weight:700;color:var(--white);
+    }
+
+    /* ---------- No results ---------- */
+    .no-results{
+      padding:60px 24px;text-align:center;color:var(--text-secondary);
+      background:var(--gray-50);border:1px dashed var(--border);
+    }
+
+    /* ---------- Export Button ---------- */
+    .export-btn{
+      padding:9px 18px;font-size:.72rem;font-weight:700;letter-spacing:.06em;
+      text-transform:uppercase;border:1px solid var(--border);cursor:pointer;
+      transition:all .2s ease;background:var(--white);color:var(--text);
+    }
+    .export-btn:hover{
+      background:var(--black);color:var(--white);border-color:var(--black);
+      box-shadow:0 2px 6px rgba(0,0,0,.12);
+    }
+
+    /* ---------- Results summary ---------- */
+    .results-summary{
+      font-size:.8rem;color:var(--text-secondary);padding:10px 0;
+    }
+    .results-summary strong{color:var(--text);font-weight:700}
+
+    /* ---------- Responsive ---------- */
+    @media(max-width:1200px){
+      .stats-grid{grid-template-columns:repeat(3,1fr)}
+      .stat-card:nth-child(3){border-right:none}
+    }
+    @media(max-width:900px){
+      .compare-tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;gap:2px;padding:4px}
+      .compare-tab{padding:10px 16px;font-size:.72rem;white-space:nowrap}
+      .stats-grid{grid-template-columns:repeat(2,1fr)}
+      .stat-card:nth-child(2n){border-right:none}
+      .flagship-grid{grid-template-columns:1fr;gap:12px}
+      .vendor-grid{grid-template-columns:repeat(2,1fr);gap:12px}
+    }
+    @media(max-width:640px){
+      .stats-grid{grid-template-columns:1fr}
+      .stat-card{border-right:none;border-bottom:1px solid var(--border)}
+      .stat-card:last-child{border-bottom:none}
+      .filter-bar{flex-direction:column;align-items:stretch;gap:10px;padding:14px}
+      .filter-search{width:100%}
+      .vendor-grid{grid-template-columns:1fr;gap:12px}
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <!-- Page Header -->
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">模型评测 · 对比</div>
+        <h1 class="page-title">主流大模型对比</h1>
+        <p class="page-desc">汇总魔搭社区主流开源大模型的基础参数、许可协议与下载数据，辅助模型选型决策。数据来源：魔搭社区 OpenAPI 采集。</p>
+      </div>
+      <div class="page-actions">
+        <button class="export-btn" onclick="exportCurrentTab()">导出数据</button>
+      </div>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="sv" id="s-total">—</div>
+        <div class="sl">全量模型</div>
+        <div class="ss">魔搭社区收录</div>
+      </div>
+      <div class="stat-card">
+        <div class="sv" id="s-vendors">—</div>
+        <div class="sl">厂商 / 组织</div>
+        <div class="ss">国内外主流机构</div>
+      </div>
+      <div class="stat-card">
+        <div class="sv" id="s-mainstream">—</div>
+        <div class="sl">主流模型</div>
+        <div class="ss">精选代表性模型</div>
+      </div>
+      <div class="stat-card">
+        <div class="sv" id="s-opensource">—</div>
+        <div class="sl">开源可商用</div>
+        <div class="ss">Apache / MIT 等</div>
+      </div>
+      <div class="stat-card">
+        <div class="sv" id="s-maxparams">—</div>
+        <div class="sl">最大参数量</div>
+        <div class="ss" id="s-maxparams-name">—</div>
+      </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="compare-tabs" id="tab-nav">
+      <div class="compare-tab active" data-tab="flagship" onclick="switchTab('flagship')">
+        精选旗舰 <span class="tab-count" id="tc-flagship">0</span>
+      </div>
+      <div class="compare-tab" data-tab="mainstream" onclick="switchTab('mainstream')">
+        主流模型 <span class="tab-count" id="tc-mainstream">0</span>
+      </div>
+      <div class="compare-tab" data-tab="full" onclick="switchTab('full')">
+        全量目录 <span class="tab-count" id="tc-full">0</span>
+      </div>
+      <div class="compare-tab" data-tab="vendors" onclick="switchTab('vendors')">
+        厂商概览 <span class="tab-count" id="tc-vendors">0</span>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 1: Flagship ==================== -->
+    <div class="tab-panel active" id="panel-flagship">
+      <div class="results-summary" id="fs-summary"></div>
+      <div class="flagship-grid" id="flagship-grid">
+        <!-- JS fills -->
+      </div>
+      <div class="pagination" id="fs-pagination"></div>
+    </div>
+
+    <!-- ==================== TAB 2: Mainstream ==================== -->
+    <div class="tab-panel" id="panel-mainstream">
+      <!-- Filter Bar -->
+      <div class="filter-bar" id="ms-filter-bar">
+        <div class="filter-group">
+          <span class="filter-label">厂商</span>
+          <select class="filter-select" id="ms-vendor" onchange="renderMainstream()"><option value="">全部</option></select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">类型</span>
+          <select class="filter-select" id="ms-type" onchange="renderMainstream()">
+            <option value="">全部</option>
+            <option value="base">基座 Base</option>
+            <option value="instruct">指令微调</option>
+            <option value="vl">多模态 VL</option>
+            <option value="code">代码专用</option>
+            <option value="thinking">推理 Thinking</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">协议</span>
+          <select class="filter-select" id="ms-license" onchange="renderMainstream()">
+            <option value="">全部</option>
+            <option value="open">开源 (Apache/MIT)</option>
+            <option value="custom">其他/自定义</option>
+            <option value="unknown">未声明</option>
+          </select>
+        </div>
+        <div class="filter-group" style="margin-left:auto">
+          <input type="text" class="filter-search" id="ms-search" placeholder="搜索模型名称..." oninput="renderMainstream()">
+        </div>
+        <button class="filter-reset" onclick="resetMainstreamFilters()">重置</button>
+      </div>
+      <div class="results-summary" id="ms-summary"></div>
+      <div class="tbl-wrap" id="ms-tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr id="ms-thead">
+              <th class="c-model" data-sort="n" onclick="sortMainstream('n')">模型名称 <span class="sort-icon">&#9650;</span></th>
+              <th class="c-vendor" data-sort="v" onclick="sortMainstream('v')">厂商 <span class="sort-icon">&#9650;</span></th>
+              <th class="c-type" data-sort="t" onclick="sortMainstream('t')">类型 <span class="sort-icon">&#9650;</span></th>
+              <th class="c-params" data-sort="p" onclick="sortMainstream('p')">参数量 <span class="sort-icon">&#9650;</span></th>
+              <th class="c-license" data-sort="l" onclick="sortMainstream('l')">许可 <span class="sort-icon">&#9650;</span></th>
+              <th data-sort="fw">框架</th>
+              <th class="c-dl" data-sort="dl" onclick="sortMainstream('dl')">下载量 <span class="sort-icon">&#9650;</span></th>
+              <th>更新</th>
+              <th class="c-link">链接</th>
+            </tr>
+          </thead>
+          <tbody id="ms-tbody"></tbody>
+        </table>
+      </div>
+      <div class="no-results hidden" id="ms-noresult"><p>未找到符合条件的模型</p></div>
+      <div class="pagination" id="ms-pagination"></div>
+    </div>
+
+    <!-- ==================== TAB 3: Full Catalog ==================== -->
+    <div class="tab-panel" id="panel-full">
+      <!-- Filter Bar -->
+      <div class="filter-bar" id="full-filter-bar">
+        <div class="filter-group">
+          <span class="filter-label">厂商</span>
+          <select class="filter-select" id="full-vendor" onchange="renderFull()"><option value="">全部</option></select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">类型</span>
+          <select class="filter-select" id="full-type" onchange="renderFull()">
+            <option value="">全部</option>
+            <option value="base">基座 Base</option>
+            <option value="instruct">指令微调</option>
+            <option value="vl">多模态 VL</option>
+            <option value="code">代码专用</option>
+            <option value="thinking">推理 Thinking</option>
+            <option value="ocr">OCR/视觉专用</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">协议</span>
+          <select class="filter-select" id="full-license" onchange="renderFull()">
+            <option value="">全部</option>
+            <option value="open">开源 (Apache/MIT)</option>
+            <option value="custom">其他/自定义</option>
+            <option value="unknown">未声明</option>
+          </select>
+        </div>
+        <div class="filter-group" style="margin-left:auto">
+          <input type="text" class="filter-search" id="full-search" placeholder="搜索模型名称..." oninput="debouncedRenderFull()">
+        </div>
+        <button class="filter-reset" onclick="resetFullFilters()">重置</button>
+      </div>
+      <div class="results-summary" id="full-summary"></div>
+      <div class="tbl-wrap" id="full-tbl-wrap">
+        <table class="tbl">
+          <thead>
+            <tr id="full-thead">
+              <th class="c-model" data-col="2" onclick="sortFull(2)">模型名称 <span class="sort-icon">&#9650;</span></th>
+              <th class="c-vendor" data-col="0" onclick="sortFull(0)">厂商 <span class="sort-icon">&#9650;</span></th>
+              <th class="c-type" data-col="3" onclick="sortFull(3)">类型 <span class="sort-icon">&#9650;</span></th>
+              <th class="c-params" data-col="5" onclick="sortFull(5)">参数量 <span class="sort-icon">&#9650;</span></th>
+              <th class="c-license" data-col="7" onclick="sortFull(7)">许可 <span class="sort-icon">&#9650;</span></th>
+              <th class="c-dl" data-col="11" onclick="sortFull(11)">下载量 <span class="sort-icon">&#9650;</span></th>
+              <th>更新</th>
+              <th class="c-link">链接</th>
+            </tr>
+          </thead>
+          <tbody id="full-tbody"></tbody>
+        </table>
+      </div>
+      <div class="no-results hidden" id="full-noresult"><p>未找到符合条件的模型</p></div>
+      <div class="pagination" id="full-pagination"></div>
+    </div>
+
+    <!-- ==================== TAB 4: Vendor Overview ==================== -->
+    <div class="tab-panel" id="panel-vendors">
+      <!-- Vendor Cards -->
+      <div class="vendor-grid" id="vendor-grid"></div>
+
+      <!-- Vendor Bar Chart -->
+      <h3 style="margin-bottom:16px">模型数量分布</h3>
+      <div class="vendor-chart" id="vendor-chart"></div>
+
+      <!-- Vendor Detail Table -->
+      <h3 style="margin:32px 0 16px">厂商详细数据</h3>
+      <div class="tbl-wrap">
+        <table class="tbl" style="min-width:600px">
+          <thead>
+            <tr>
+              <th>厂商</th>
+              <th>组织 ID</th>
+              <th style="text-align:right">模型总数</th>
+              <th style="text-align:right">占比</th>
+              <th style="text-align:right">主流模型数</th>
+              <th style="text-align:right">总下载量</th>
+            </tr>
+          </thead>
+          <tbody id="vendor-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Scripts -->
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+$scriptInsert
+<script src="../../assets/data/compare-data.js?v=20260604c"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('eval-compare', [
+    { label: 'TagCast', href: '/' },
+    { label: '模型评测', href: '/pages/evaluation/tasks.html' },
+    { label: '模型对比' }
+  ]);
+  Auth.loadUser();
+
+  /* ===================================================================
+     COMPARE PAGE — Core Logic
+     =================================================================== */
+
+  // ---- Helpers ----
+  function fmt(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(1) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+    return String(n);
+  }
+  function escHtml(s) {
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+  }
+  function typeTag(tk, label) {
+    return '<span class="tt tt-' + tk + '">' + escHtml(label || tk) + '</span>';
+  }
+  function licenseTag(lk, label) {
+    return '<span class="lt lt-' + lk + '">' + escHtml(label || lk) + '</span>';
+  }
+  function vendorInitial(name) {
+    return name.charAt(0);
+  }
+  function fwTags(fw) {
+    if (!fw) return '';
+    var parts = fw.split(',').map(function(s){return s.trim()}).filter(function(s){return s && s !== 'other'});
+    return '<div class="fw-tags">' + parts.map(function(f){return '<span class="fw-tag">' + escHtml(f) + '</span>'}).join('') + '</div>';
+  }
+  function debounce(fn, ms) {
+    var t;
+    return function() {
+      clearTimeout(t);
+      t = setTimeout(fn, ms);
+    };
+  }
+
+  // ---- Tab Switching ----
+  var currentTab = 'flagship';
+  function switchTab(tab) {
+    currentTab = tab;
+    document.querySelectorAll('.compare-tab').forEach(function(el) {
+      el.classList.toggle('active', el.dataset.tab === tab);
+    });
+    document.querySelectorAll('.tab-panel').forEach(function(el) {
+      el.classList.toggle('active', el.id === 'panel-' + tab);
+    });
+  }
+
+  // ---- Stats ----
+  function initStats() {
+    var s = COMPARE_STATS;
+    document.getElementById('s-total').textContent = s.totalModels.toLocaleString();
+    document.getElementById('s-vendors').textContent = s.totalVendors;
+    document.getElementById('s-mainstream').textContent = s.mainstreamCount;
+    document.getElementById('s-opensource').textContent = s.openSource;
+    if (s.maxParams >= 1000) {
+      document.getElementById('s-maxparams').textContent = (s.maxParams / 1000).toFixed(1) + 'T';
+    } else {
+      document.getElementById('s-maxparams').textContent = s.maxParams + 'B';
+    }
+    // find max params model name
+    var maxM = MAINSTREAM_MODELS.reduce(function(a, b) { return (a.p || 0) > (b.p || 0) ? a : b });
+    document.getElementById('s-maxparams-name').textContent = maxM.n;
+
+    // Tab counts
+    document.getElementById('tc-flagship').textContent = FLAGSHIP_MODELS.length;
+    document.getElementById('tc-mainstream').textContent = MAINSTREAM_MODELS.length;
+    document.getElementById('tc-full').textContent = FULL_MODELS.length;
+    document.getElementById('tc-vendors').textContent = VENDOR_SUMMARY.length;
+  }
+
+  // ---- Populate vendor filters ----
+  function populateFilters() {
+    // Mainstream vendors
+    var msVendors = [];
+    MAINSTREAM_MODELS.forEach(function(m) { if (msVendors.indexOf(m.v) === -1) msVendors.push(m.v); });
+    msVendors.sort();
+    var msSelect = document.getElementById('ms-vendor');
+    msVendors.forEach(function(v) {
+      var o = document.createElement('option'); o.value = v; o.textContent = v;
+      msSelect.appendChild(o);
+    });
+
+    // Full vendors
+    var fullVendors = [];
+    FULL_MODELS.forEach(function(m) { if (fullVendors.indexOf(m[0]) === -1) fullVendors.push(m[0]); });
+    fullVendors.sort();
+    var fullSelect = document.getElementById('full-vendor');
+    fullVendors.forEach(function(v) {
+      var o = document.createElement('option'); o.value = v; o.textContent = v;
+      fullSelect.appendChild(o);
+    });
+  }
+
+  // ---- Shared Pagination Renderer ----
+  function renderPagination(elId, curPage, totalPages, totalItems, goFn) {
+    var pag = document.getElementById(elId);
+    if (totalPages <= 1) { pag.innerHTML = ''; return; }
+
+    var info = '<div class="page-info">显示 <strong>' +
+      ((curPage - 1) * PAGE_SIZE + 1) + ' - ' + Math.min(curPage * PAGE_SIZE, totalItems) +
+      '</strong> / ' + totalItems.toLocaleString() + ' 个模型</div>';
+
+    var fnName = '_pag_' + elId.replace(/-/g, '_');
+    window[fnName] = goFn;
+
+    var btns = '<div class="page-btns">';
+    btns += '<button class="page-btn" onclick="' + fnName + '(1)"' + (curPage === 1 ? ' disabled' : '') + '>&laquo;</button>';
+    btns += '<button class="page-btn" onclick="' + fnName + '(' + (curPage - 1) + ')"' + (curPage === 1 ? ' disabled' : '') + '>&lsaquo;</button>';
+
+    var start = Math.max(1, curPage - 3);
+    var end = Math.min(totalPages, curPage + 3);
+    if (start > 1) btns += '<button class="page-btn" disabled>...</button>';
+    for (var i = start; i <= end; i++) {
+      btns += '<button class="page-btn' + (i === curPage ? ' active' : '') + '" onclick="' + fnName + '(' + i + ')">' + i + '</button>';
+    }
+    if (end < totalPages) btns += '<button class="page-btn" disabled>...</button>';
+
+    btns += '<button class="page-btn" onclick="' + fnName + '(' + (curPage + 1) + ')"' + (curPage === totalPages ? ' disabled' : '') + '>&rsaquo;</button>';
+    btns += '<button class="page-btn" onclick="' + fnName + '(' + totalPages + ')"' + (curPage === totalPages ? ' disabled' : '') + '>&raquo;</button>';
+    btns += '</div>';
+
+    pag.innerHTML = info + btns;
+  }
+
+  // ============================================================
+  //  TAB 1 — Flagship (paginated)
+  // ============================================================
+  var fsPage = 1;
+
+  function renderFlagship() {
+    var data = FLAGSHIP_MODELS;
+    var totalPages = Math.max(1, Math.ceil(data.length / PAGE_SIZE));
+    if (fsPage > totalPages) fsPage = totalPages;
+
+    var startIdx = (fsPage - 1) * PAGE_SIZE;
+    var pageData = data.slice(startIdx, startIdx + PAGE_SIZE);
+
+    var summary = document.getElementById('fs-summary');
+    summary.innerHTML = '共 <strong>' + data.length + '</strong> 个模型' +
+      (totalPages > 1 ? ' · 第 ' + fsPage + ' / ' + totalPages + ' 页' : '');
+
+    var grid = document.getElementById('flagship-grid');
+    var html = '';
+    pageData.forEach(function(m) {
+      html += '<div class="flagship-card">' +
+        '<div class="fc-top">' +
+          '<div>' +
+            '<div class="fc-vendor">' + escHtml(m.v) + '</div>' +
+            '<div class="fc-name">' + escHtml(m.n) + '</div>' +
+          '</div>' +
+          (m.url ? '<a href="' + m.url + '" target="_blank" class="fc-link">魔搭 &#8599;</a>' : '') +
+        '</div>' +
+        '<div class="fc-meta">' +
+          typeTag(m.tk, m.t) +
+          licenseTag(m.lk, m.l) +
+        '</div>' +
+        '<div class="fc-stats">' +
+          '<div class="fc-stat"><div class="fc-stat-val">' + (m.pd || '-') + '</div><div class="fc-stat-label">参数量</div></div>' +
+          '<div class="fc-stat"><div class="fc-stat-val">' + fmt(m.dl) + '</div><div class="fc-stat-label">下载量</div></div>' +
+          '<div class="fc-stat"><div class="fc-stat-val">' + escHtml(m.q || '-') + '</div><div class="fc-stat-label">精度</div></div>' +
+        '</div>' +
+      '</div>';
+    });
+    grid.innerHTML = html;
+    renderPagination('fs-pagination', fsPage, totalPages, data.length, goFlagshipPage);
+  }
+
+  function goFlagshipPage(p) {
+    var totalPages = Math.ceil(FLAGSHIP_MODELS.length / PAGE_SIZE);
+    if (p < 1 || p > totalPages) return;
+    fsPage = p;
+    renderFlagship();
+    document.getElementById('flagship-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ============================================================
+  //  TAB 2 — Mainstream
+  // ============================================================
+  var msMaxParams = Math.max.apply(null, MAINSTREAM_MODELS.map(function(m){return m.p || 0}));
+  var msSortKey = 'dl';
+  var msSortAsc = false;
+  var msPage = 1;
+  var msFiltered = [];
+
+  function getFilteredMainstream() {
+    var vendor = document.getElementById('ms-vendor').value;
+    var type = document.getElementById('ms-type').value;
+    var license = document.getElementById('ms-license').value;
+    var search = document.getElementById('ms-search').value.toLowerCase().trim();
+    return MAINSTREAM_MODELS.filter(function(m) {
+      if (vendor && m.v !== vendor) return false;
+      if (type && m.tk !== type) return false;
+      if (license && m.lk !== license) return false;
+      if (search && m.n.toLowerCase().indexOf(search) === -1 && m.v.toLowerCase().indexOf(search) === -1 && m.id.toLowerCase().indexOf(search) === -1) return false;
+      return true;
+    });
+  }
+
+  function sortMainstream(key) {
+    if (msSortKey === key) { msSortAsc = !msSortAsc; }
+    else { msSortKey = key; msSortAsc = key === 'n' || key === 'v' || key === 't'; }
+    document.querySelectorAll('#ms-thead th').forEach(function(th) {
+      th.classList.toggle('sorted', th.dataset.sort === key);
+      var icon = th.querySelector('.sort-icon');
+      if (icon) icon.innerHTML = (th.dataset.sort === key && !msSortAsc) ? '&#9660;' : '&#9650;';
+    });
+    msPage = 1;
+    doRenderMainstream();
+  }
+
+  function renderMainstream() {
+    msPage = 1;
+    doRenderMainstream();
+  }
+
+  function doRenderMainstream() {
+    msFiltered = getFilteredMainstream();
+    msFiltered.sort(function(a, b) {
+      var va = a[msSortKey], vb = b[msSortKey];
+      if (va == null) va = msSortAsc ? Infinity : -Infinity;
+      if (vb == null) vb = msSortAsc ? Infinity : -Infinity;
+      if (typeof va === 'string') va = va.toLowerCase();
+      if (typeof vb === 'string') vb = vb.toLowerCase();
+      if (va < vb) return msSortAsc ? -1 : 1;
+      if (va > vb) return msSortAsc ? 1 : -1;
+      return 0;
+    });
+
+    var totalPages = Math.max(1, Math.ceil(msFiltered.length / PAGE_SIZE));
+    if (msPage > totalPages) msPage = totalPages;
+
+    var startIdx = (msPage - 1) * PAGE_SIZE;
+    var pageData = msFiltered.slice(startIdx, startIdx + PAGE_SIZE);
+
+    var tbody = document.getElementById('ms-tbody');
+    var noResult = document.getElementById('ms-noresult');
+    var tblWrap = document.getElementById('ms-tbl-wrap');
+    var summary = document.getElementById('ms-summary');
+
+    summary.innerHTML = '共 <strong>' + msFiltered.length + '</strong> 个模型' +
+      (msFiltered.length < MAINSTREAM_MODELS.length ? '（已筛选，共 ' + MAINSTREAM_MODELS.length + ' 个）' : '') +
+      (totalPages > 1 ? ' · 第 ' + msPage + ' / ' + totalPages + ' 页' : '');
+
+    if (msFiltered.length === 0) {
+      tbody.innerHTML = '';
+      noResult.classList.remove('hidden');
+      tblWrap.classList.add('hidden');
+      document.getElementById('ms-pagination').innerHTML = '';
+      return;
+    }
+    noResult.classList.add('hidden');
+    tblWrap.classList.remove('hidden');
+
+    var html = '';
+    pageData.forEach(function(m) {
+      var pPct = m.p ? ((m.p / msMaxParams) * 100).toFixed(1) : 0;
+      var fws = (m.fw || '').split(',').map(function(s){return s.trim()}).filter(function(s){return s && s !== 'other'});
+      html += '<tr>' +
+        '<td class="c-model"><div class="m-name">' + escHtml(m.n) + '</div><div class="m-id">' + escHtml(m.id) + '</div></td>' +
+        '<td class="c-vendor"><div class="v-cell"><div class="v-avatar">' + vendorInitial(m.v) + '</div><div class="v-name">' + escHtml(m.v) + '</div></div></td>' +
+        '<td class="c-type">' + typeTag(m.tk, m.t) + '</td>' +
+        '<td class="c-params"><div class="p-val">' + (m.pd || '-') + '</div><div class="p-bar"><div class="p-bar-fill" style="width:' + pPct + '%"></div></div></td>' +
+        '<td class="c-license">' + licenseTag(m.lk, m.l) + '</td>' +
+        '<td>' + fws.map(function(f){return '<span class="fw-tag">' + escHtml(f) + '</span>'}).join(' ') + '</td>' +
+        '<td class="c-dl"><div class="dl-val">' + fmt(m.dl) + '</div>' + (m.lk2 > 0 ? '<div class="dl-likes">' + m.lk2 + ' likes</div>' : '') + '</td>' +
+        '<td><span class="update-time">' + escHtml(m.u || '') + '</span></td>' +
+        '<td class="c-link">' + (m.url ? '<a href="' + m.url + '" target="_blank" class="link-btn">魔搭 &#8599;</a>' : '') + '</td>' +
+      '</tr>';
+    });
+    tbody.innerHTML = html;
+    renderPagination('ms-pagination', msPage, totalPages, msFiltered.length, goMsPage);
+  }
+
+  function goMsPage(p) {
+    var totalPages = Math.ceil(msFiltered.length / PAGE_SIZE);
+    if (p < 1 || p > totalPages) return;
+    msPage = p;
+    doRenderMainstream();
+    document.getElementById('ms-tbl-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetMainstreamFilters() {
+    document.getElementById('ms-vendor').value = '';
+    document.getElementById('ms-type').value = '';
+    document.getElementById('ms-license').value = '';
+    document.getElementById('ms-search').value = '';
+    msSortKey = 'dl'; msSortAsc = false; msPage = 1;
+    document.querySelectorAll('#ms-thead th').forEach(function(th) {
+      th.classList.remove('sorted');
+      var icon = th.querySelector('.sort-icon');
+      if (icon) icon.innerHTML = '&#9650;';
+    });
+    renderMainstream();
+  }
+
+  // ============================================================
+  //  TAB 3 — Full Catalog (paginated)
+  // ============================================================
+  var PAGE_SIZE = 20;
+  var fullPage = 1;
+  var fullSortCol = 11; // downloads
+  var fullSortAsc = false;
+  var fullFiltered = [];
+
+  function getFilteredFull() {
+    var vendor = document.getElementById('full-vendor').value;
+    var type = document.getElementById('full-type').value;
+    var license = document.getElementById('full-license').value;
+    var search = document.getElementById('full-search').value.toLowerCase().trim();
+    return FULL_MODELS.filter(function(m) {
+      if (vendor && m[0] !== vendor) return false;
+      if (type && m[4] !== type) return false;
+      if (license && m[8] !== license) return false;
+      if (search && m[2].toLowerCase().indexOf(search) === -1 && m[0].toLowerCase().indexOf(search) === -1 && m[1].toLowerCase().indexOf(search) === -1) return false;
+      return true;
+    });
+  }
+
+  function sortFull(col) {
+    if (fullSortCol === col) { fullSortAsc = !fullSortAsc; }
+    else { fullSortCol = col; fullSortAsc = (col === 0 || col === 2 || col === 3); }
+    document.querySelectorAll('#full-thead th').forEach(function(th) {
+      var c = th.dataset.col;
+      if (c !== undefined) {
+        th.classList.toggle('sorted', parseInt(c) === col);
+        var icon = th.querySelector('.sort-icon');
+        if (icon) icon.innerHTML = (parseInt(c) === col && !fullSortAsc) ? '&#9660;' : '&#9650;';
+      }
+    });
+    fullPage = 1;
+    renderFull();
+  }
+
+  function renderFull() {
+    fullPage = 1;
+    doRenderFull();
+  }
+  var debouncedRenderFull = debounce(renderFull, 250);
+
+  function doRenderFull() {
+    fullFiltered = getFilteredFull();
+    // Sort
+    fullFiltered.sort(function(a, b) {
+      var va = a[fullSortCol], vb = b[fullSortCol];
+      if (va == null) va = fullSortAsc ? Infinity : -Infinity;
+      if (vb == null) vb = fullSortAsc ? Infinity : -Infinity;
+      if (typeof va === 'string') va = va.toLowerCase();
+      if (typeof vb === 'string') vb = vb.toLowerCase();
+      if (va < vb) return fullSortAsc ? -1 : 1;
+      if (va > vb) return fullSortAsc ? 1 : -1;
+      return 0;
+    });
+
+    var totalPages = Math.max(1, Math.ceil(fullFiltered.length / PAGE_SIZE));
+    if (fullPage > totalPages) fullPage = totalPages;
+
+    var startIdx = (fullPage - 1) * PAGE_SIZE;
+    var pageData = fullFiltered.slice(startIdx, startIdx + PAGE_SIZE);
+
+    var tbody = document.getElementById('full-tbody');
+    var noResult = document.getElementById('full-noresult');
+    var tblWrap = document.getElementById('full-tbl-wrap');
+    var summary = document.getElementById('full-summary');
+
+    summary.innerHTML = '共 <strong>' + fullFiltered.length.toLocaleString() + '</strong> 个模型' +
+      (fullFiltered.length < FULL_MODELS.length ? '（已筛选，共 ' + FULL_MODELS.length.toLocaleString() + ' 个）' : '') +
+      ' · 第 ' + fullPage + ' / ' + totalPages + ' 页';
+
+    if (fullFiltered.length === 0) {
+      tbody.innerHTML = '';
+      noResult.classList.remove('hidden');
+      tblWrap.classList.add('hidden');
+      document.getElementById('full-pagination').innerHTML = '';
+      return;
+    }
+    noResult.classList.add('hidden');
+    tblWrap.classList.remove('hidden');
+
+    var fullMaxP = Math.max.apply(null, FULL_MODELS.map(function(m){return m[5] || 0}));
+    var html = '';
+    pageData.forEach(function(m) {
+      // m = [vendor, org, name, type, typeKey, params, paramsDisplay, license, licenseKey, framework, precision, downloads, likes, updated, url]
+      var pPct = m[5] ? ((m[5] / fullMaxP) * 100).toFixed(1) : 0;
+      html += '<tr>' +
+        '<td class="c-model"><div class="m-name">' + escHtml(m[2]) + '</div></td>' +
+        '<td class="c-vendor"><div class="v-cell"><div class="v-avatar">' + vendorInitial(m[0]) + '</div><div class="v-name">' + escHtml(m[0]) + '</div></div></td>' +
+        '<td class="c-type">' + typeTag(m[4], m[3]) + '</td>' +
+        '<td class="c-params"><div class="p-val">' + (m[6] || '-') + '</div><div class="p-bar"><div class="p-bar-fill" style="width:' + pPct + '%"></div></div></td>' +
+        '<td class="c-license">' + licenseTag(m[8], m[7]) + '</td>' +
+        '<td class="c-dl"><div class="dl-val">' + fmt(m[11]) + '</div>' + (m[12] > 0 ? '<div class="dl-likes">' + m[12] + ' likes</div>' : '') + '</td>' +
+        '<td><span class="update-time">' + escHtml(m[13] || '') + '</span></td>' +
+        '<td class="c-link">' + (m[14] ? '<a href="' + m[14] + '" target="_blank" class="link-btn">魔搭 &#8599;</a>' : '') + '</td>' +
+      '</tr>';
+    });
+    tbody.innerHTML = html;
+
+    renderPagination('full-pagination', fullPage, totalPages, fullFiltered.length, goFullPage);
+  }
+
+  function goFullPage(p) {
+    var totalPages = Math.ceil(fullFiltered.length / PAGE_SIZE);
+    if (p < 1 || p > totalPages) return;
+    fullPage = p;
+    doRenderFull();
+    document.getElementById('full-tbl-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function resetFullFilters() {
+    document.getElementById('full-vendor').value = '';
+    document.getElementById('full-type').value = '';
+    document.getElementById('full-license').value = '';
+    document.getElementById('full-search').value = '';
+    fullSortCol = 11; fullSortAsc = false; fullPage = 1;
+    document.querySelectorAll('#full-thead th').forEach(function(th) {
+      th.classList.remove('sorted');
+      var icon = th.querySelector('.sort-icon');
+      if (icon) icon.innerHTML = '&#9650;';
+    });
+    renderFull();
+  }
+
+  // ============================================================
+  //  TAB 4 — Vendor Overview
+  // ============================================================
+  function renderVendors() {
+    var sorted = VENDOR_SUMMARY.slice().sort(function(a, b) { return b.count - a.count; });
+    var maxCount = sorted[0].count;
+    var totalCount = sorted.reduce(function(s, v) { return s + v.count; }, 0);
+
+    // Cards
+    var cardHtml = '';
+    sorted.forEach(function(v) {
+      var pct = (v.count / maxCount * 100).toFixed(1);
+      cardHtml += '<div class="vendor-card">' +
+        '<div class="vc-top"><div class="vc-name">' + escHtml(v.name) + '</div><div class="vc-count">' + v.count + '</div></div>' +
+        '<div class="vc-org">' + escHtml(v.org) + '</div>' +
+        '<div class="vc-bar"><div class="vc-bar-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="vc-label">' + (v.count / totalCount * 100).toFixed(1) + '% 占比</div>' +
+      '</div>';
+    });
+    document.getElementById('vendor-grid').innerHTML = cardHtml;
+
+    // Bar chart
+    var chartHtml = '';
+    sorted.forEach(function(v) {
+      var pct = (v.count / maxCount * 100).toFixed(1);
+      var fillW = Math.max(2, parseFloat(pct));
+      chartHtml += '<div class="vc-row">' +
+        '<div class="vc-row-name">' + escHtml(v.name) + '</div>' +
+        '<div class="vc-row-bar">' +
+          '<div class="vc-row-fill" style="width:' + fillW + '%">' +
+            (fillW > 15 ? '<span class="vc-row-val-inner">' + v.count.toLocaleString() + '</span>' : '') +
+          '</div>' +
+          (fillW <= 15 ? '<span class="vc-row-val" style="left:' + (fillW + 1) + '%">' + v.count.toLocaleString() + '</span>' : '') +
+        '</div>' +
+      '</div>';
+    });
+    document.getElementById('vendor-chart').innerHTML = chartHtml;
+
+    // Detail table
+    // Compute per-vendor mainstream counts and total downloads
+    var msVendorCounts = {};
+    var msVendorDL = {};
+    MAINSTREAM_MODELS.forEach(function(m) {
+      msVendorCounts[m.v] = (msVendorCounts[m.v] || 0) + 1;
+      msVendorDL[m.v] = (msVendorDL[m.v] || 0) + m.dl;
+    });
+
+    var tblHtml = '';
+    sorted.forEach(function(v) {
+      var msCount = msVendorCounts[v.name] || 0;
+      var msDL = msVendorDL[v.name] || 0;
+      tblHtml += '<tr>' +
+        '<td><div class="v-cell"><div class="v-avatar">' + vendorInitial(v.name) + '</div><strong>' + escHtml(v.name) + '</strong></div></td>' +
+        '<td><span class="mono">' + escHtml(v.org) + '</span></td>' +
+        '<td style="text-align:right"><strong>' + v.count.toLocaleString() + '</strong></td>' +
+        '<td style="text-align:right">' + (v.count / totalCount * 100).toFixed(1) + '%</td>' +
+        '<td style="text-align:right">' + msCount + '</td>' +
+        '<td style="text-align:right;font-family:var(--font-mono)">' + fmt(msDL) + '</td>' +
+      '</tr>';
+    });
+    document.getElementById('vendor-tbody').innerHTML = tblHtml;
+  }
+
+  // ============================================================
+  //  Export
+  // ============================================================
+  function exportCurrentTab() {
+    var csv = '﻿';
+    if (currentTab === 'flagship') {
+      csv += '厂商,模型名称,类型,参数量,任务类型,许可协议,精度,下载量,魔搭地址\n';
+      FLAGSHIP_MODELS.forEach(function(m) {
+        csv += [m.v, m.n, m.t, m.pd, m.task, m.l, m.q, m.dl, m.url].map(function(c) {
+          return '"' + String(c || '').replace(/"/g, '""') + '"';
+        }).join(',') + '\n';
+      });
+    } else if (currentTab === 'mainstream') {
+      csv += '厂商,模型全称,类型,参数量(B),许可协议,框架,精度,下载量,点赞数,更新时间,魔搭地址\n';
+      getFilteredMainstream().forEach(function(m) {
+        csv += [m.v, m.id, m.t, m.p, m.l, m.fw, m.q, m.dl, m.lk2, m.u, m.url].map(function(c) {
+          return '"' + String(c || '').replace(/"/g, '""') + '"';
+        }).join(',') + '\n';
+      });
+    } else if (currentTab === 'full') {
+      csv += '厂商,组织,模型名称,类型,参数量(B),许可协议,框架,精度,下载量,点赞数,更新时间,魔搭地址\n';
+      fullFiltered.forEach(function(m) {
+        csv += [m[0],m[1],m[2],m[3],m[5],m[7],m[9],m[10],m[11],m[12],m[13],m[14]].map(function(c) {
+          return '"' + String(c || '').replace(/"/g, '""') + '"';
+        }).join(',') + '\n';
+      });
+    } else if (currentTab === 'vendors') {
+      csv += '厂商,组织,模型总数\n';
+      VENDOR_SUMMARY.forEach(function(v) {
+        csv += '"' + v.name + '","' + v.org + '",' + v.count + '\n';
+      });
+    }
+
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    var link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    var names = { flagship: '精选旗舰模型', mainstream: '主流模型详细', full: '全量模型目录', vendors: '厂商汇总' };
+    link.download = (names[currentTab] || '模型对比') + '.csv';
+    link.click();
+    if (typeof showToast === 'function') showToast('数据导出成功', 'success');
+  }
+
+  // ============================================================
+  //  Init
+  // ============================================================
+  document.addEventListener('DOMContentLoaded', function() {
+    initStats();
+    populateFilters();
+    renderFlagship();
+    renderMainstream();
+    renderFull();
+    renderVendors();
+  });
+</script>
+</body>
+</html>

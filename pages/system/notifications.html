@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>消息中心 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>
+    .notif-list{display:flex;flex-direction:column}
+    .notif-item{display:flex;gap:16px;padding:16px 24px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .1s}
+    .notif-item:hover{background:var(--gray-50)}
+    .notif-item.unread{background:rgba(230,0,18,.02)}
+    .notif-item.unread .notif-title{font-weight:700}
+    .notif-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+    .notif-icon.review{background:#DBEAFE;color:#2563EB}
+    .notif-icon.training{background:#FEF3C7;color:#D97706}
+    .notif-icon.system{background:#F3F4F6;color:#6B7280}
+    .notif-icon.eval{background:#D1FAE5;color:#059669}
+    .notif-icon.alert{background:#FEE2E2;color:#DC2626}
+    .notif-body{flex:1;min-width:0}
+    .notif-title{font-size:.88rem;line-height:1.4}
+    .notif-desc{font-size:.78rem;color:var(--gray-500);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .notif-meta{flex-shrink:0;text-align:right}
+    .notif-time{font-size:.7rem;color:var(--gray-400);font-family:var(--font-mono)}
+    .unread-dot{width:8px;height:8px;border-radius:50%;background:var(--red);margin-top:8px;margin-left:auto}
+  </style>
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">系统 · 消息中心</div>
+        <h1 class="page-title">消息中心</h1>
+        <p class="page-desc">查看系统通知、任务提醒和团队动态。</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="markAllRead()">全部标记已读</button>
+      </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="flex justify-between items-center mb-24">
+      <div class="filter-tabs" data-tabs>
+        <div class="filter-tab active">全部 <span class="count">12</span></div>
+        <div class="filter-tab">未读 <span class="count">4</span></div>
+        <div class="filter-tab">任务提醒 <span class="count">5</span></div>
+        <div class="filter-tab">审核通知 <span class="count">3</span></div>
+        <div class="filter-tab">系统公告 <span class="count">2</span></div>
+      </div>
+    </div>
+
+    <!-- Notification List -->
+    <div class="card">
+      <div class="notif-list">
+        <div class="notif-item unread" onclick="readNotif(this)">
+          <div class="notif-icon alert">!</div>
+          <div class="notif-body">
+            <div class="notif-title">ChatGLM3-LoRA v2.2 训练 GPU 温度异常</div>
+            <div class="notif-desc">GPU 温度达到 78°C，接近热保护阈值。建议检查散热或降低 batch size。</div>
+          </div>
+          <div class="notif-meta">
+            <div class="notif-time">13:38</div>
+            <div class="unread-dot"></div>
+          </div>
+        </div>
+
+        <div class="notif-item unread" onclick="readNotif(this)">
+          <div class="notif-icon review">✓</div>
+          <div class="notif-body">
+            <div class="notif-title">Anna Richter 完成了「医疗问答对齐数据」初审</div>
+            <div class="notif-desc">通过率 96.3%，共审核 156 条样本。23 条待终审。</div>
+          </div>
+          <div class="notif-meta">
+            <div class="notif-time">14:22</div>
+            <div class="unread-dot"></div>
+          </div>
+        </div>
+
+        <div class="notif-item unread" onclick="readNotif(this)">
+          <div class="notif-icon training">⚡</div>
+          <div class="notif-body">
+            <div class="notif-title">Thomas Bauer 发起了新训练任务</div>
+            <div class="notif-desc">ChatGLM3-LoRA v2.2 · 基于医疗问答对齐数据 v2.3 · 预计 6 小时完成</div>
+          </div>
+          <div class="notif-meta">
+            <div class="notif-time">13:55</div>
+            <div class="unread-dot"></div>
+          </div>
+        </div>
+
+        <div class="notif-item unread" onclick="readNotif(this)">
+          <div class="notif-icon eval">★</div>
+          <div class="notif-body">
+            <div class="notif-title">Sofie Lehmann 导入了新数据集「智能客服对话 v3」</div>
+            <div class="notif-desc">18,200 条文本数据，正在进行自动清洗。</div>
+          </div>
+          <div class="notif-meta">
+            <div class="notif-time">11:30</div>
+            <div class="unread-dot"></div>
+          </div>
+        </div>
+
+        <div class="notif-item" onclick="readNotif(this)">
+          <div class="notif-icon alert">!</div>
+          <div class="notif-body">
+            <div class="notif-title">Leo Moreau 打回了标注结果</div>
+            <div class="notif-desc">「产品图片检测」Batch #12 · 原因：标注一致性不足</div>
+          </div>
+          <div class="notif-meta">
+            <div class="notif-time">10:45</div>
+          </div>
+        </div>
+
+        <div class="notif-item" onclick="readNotif(this)">
+          <div class="notif-icon eval">★</div>
+          <div class="notif-body">
+            <div class="notif-title">模型部署成功：LLaMA3-QLoRA v1.3</div>
+            <div class="notif-desc">已部署到生产环境，API 端点已生成。</div>
+          </div>
+          <div class="notif-meta">
+            <div class="notif-time">09:12</div>
+          </div>
+        </div>
+
+        <div class="notif-item" onclick="readNotif(this)">
+          <div class="notif-icon eval">★</div>
+          <div class="notif-body">
+            <div class="notif-title">自动评测完成：ChatGLM3-LoRA v2.1</div>
+            <div class="notif-desc">综合评分 94.2 · 通过阈值 · 建议部署</div>
+          </div>
+          <div class="notif-meta">
+            <div class="notif-time">08:00</div>
+          </div>
+        </div>
+
+        <div class="notif-item" onclick="readNotif(this)">
+          <div class="notif-icon system">⚙</div>
+          <div class="notif-body">
+            <div class="notif-title">系统维护通知</div>
+            <div class="notif-desc">2026-06-01 02:00-04:00 将进行系统升级，届时服务将暂时不可用。</div>
+          </div>
+          <div class="notif-meta">
+            <div class="notif-time">昨天</div>
+          </div>
+        </div>
+
+        <div class="notif-item" onclick="readNotif(this)">
+          <div class="notif-icon training">⚡</div>
+          <div class="notif-body">
+            <div class="notif-title">训练任务完成：LLaMA3-QLoRA v1.3</div>
+            <div class="notif-desc">30/30 Epochs 已完成 · 最终 Loss 0.285 · 已触发自动评测</div>
+          </div>
+          <div class="notif-meta">
+            <div class="notif-time">05-27</div>
+          </div>
+        </div>
+
+        <div class="notif-item" onclick="readNotif(this)">
+          <div class="notif-icon system">⚙</div>
+          <div class="notif-body">
+            <div class="notif-title">存储空间预警</div>
+            <div class="notif-desc">当前存储用量 284G / 500G (56.8%)，建议清理过期数据或扩容。</div>
+          </div>
+          <div class="notif-meta">
+            <div class="notif-time">05-26</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div class="flex justify-between items-center mt-16">
+      <span class="text-sm text-secondary">显示 1-10 / 共 12 条通知</span>
+      <div class="pagination">
+        <div class="page-btn disabled">‹</div>
+        <div class="page-btn active">1</div>
+        <div class="page-btn">2</div>
+        <div class="page-btn">›</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('sys-settings', [
+    { label: 'TagCast', href: '/' },
+    { label: '系统', href: 'settings.html' },
+    { label: '消息中心' }
+  ]);
+  Auth.loadUser();
+
+  function readNotif(el) {
+    el.classList.remove('unread');
+    var dot = el.querySelector('.unread-dot');
+    if (dot) dot.remove();
+  }
+
+  function markAllRead() {
+    document.querySelectorAll('.notif-item.unread').forEach(function(el) {
+      readNotif(el);
+    });
+    showToast('已全部标记为已读', 'success');
+  }
+</script>
+</body>
+</html>

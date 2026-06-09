@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>审核详情 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>
+    .review-layout{display:grid;grid-template-columns:1fr 360px;gap:24px}
+    .sample-content{background:var(--white);border:1px solid var(--border);padding:24px;line-height:1.8;font-size:.95rem}
+    .review-action-group{display:flex;flex-direction:column;gap:12px}
+    .review-btn{padding:14px 20px;border:2px solid var(--border);background:var(--white);cursor:pointer;text-align:left;transition:all .15s;font-size:.85rem}
+    .review-btn:hover{border-color:var(--gray-400)}
+    .review-btn.pass{border-color:var(--success);color:var(--success)}
+    .review-btn.pass:hover{background:var(--success);color:white}
+    .review-btn.reject{border-color:var(--danger);color:var(--danger)}
+    .review-btn.reject:hover{background:var(--danger);color:white}
+    .review-btn.discuss{border-color:var(--warning);color:var(--warning)}
+    .review-btn.discuss:hover{background:var(--warning);color:white}
+    .review-btn .rb-title{font-weight:700;font-size:.9rem}
+    .review-btn .rb-desc{font-size:.75rem;opacity:.7;margin-top:2px}
+    .reject-reasons{display:none;margin-top:12px}
+    .reject-reasons.active{display:block}
+    .history-item{padding:12px 0;border-bottom:1px solid var(--border)}
+    .history-item:last-child{border-bottom:none}
+    @media(max-width:1024px){.review-layout{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">数据标注 · 质量审核 · 详情</div>
+        <h1 class="page-title">审核样本 #44,326</h1>
+        <div class="flex gap-8 items-center mt-8">
+          <span class="badge badge-red">待初审</span>
+          <span class="mono text-sm text-secondary">来自「医疗问答对齐标注」</span>
+        </div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="showToast('切换到上一条', 'info')">← 上一条</button>
+        <button class="btn btn-secondary" onclick="showToast('切换到下一条', 'info')">下一条 →</button>
+      </div>
+    </div>
+
+    <div class="review-layout">
+      <!-- Left: Sample Content -->
+      <div>
+        <!-- Sample Meta -->
+        <div class="card mb-24">
+          <div class="card-body" style="padding:16px 24px">
+            <div class="flex gap-24 flex-wrap">
+              <div><span class="text-xs text-secondary">样本 ID</span><div class="font-bold text-sm">#44,326</div></div>
+              <div><span class="text-xs text-secondary">标注员</span><div class="font-bold text-sm">Sofie Lehmann</div></div>
+              <div><span class="text-xs text-secondary">标注时间</span><div class="mono text-sm">2026-05-29 14:22</div></div>
+              <div><span class="text-xs text-secondary">AI 置信度</span><div class="font-bold text-sm text-success">89%</div></div>
+              <div><span class="text-xs text-secondary">标注耗时</span><div class="mono text-sm">3m 24s</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Question -->
+        <div class="card mb-24">
+          <div class="card-header">
+            <h3 class="card-title">问题 (Query)</h3>
+          </div>
+          <div class="card-body">
+            <div class="sample-content">
+              经常头痛，伴有恶心和视物模糊，需要做什么检查？
+            </div>
+          </div>
+        </div>
+
+        <!-- Answer -->
+        <div class="card mb-24">
+          <div class="card-header">
+            <h3 class="card-title">标注回答 (Response)</h3>
+            <span class="text-xs text-secondary">标注员提交的回答</span>
+          </div>
+          <div class="card-body">
+            <div class="sample-content">
+              建议先进行头颅CT或MRI检查排除颅内器质性病变，同时建议检查血压和眼底。如果伴随视物模糊，需要排除青光眼等眼部疾病。<br><br>
+              常见检查项目：<br>
+              1. 头颅CT/MRI — 排除脑出血、脑肿瘤等<br>
+              2. 血压监测 — 排除高血压性头痛<br>
+              3. 眼底检查 — 排除视神经乳头水肿<br>
+              4. 血常规+生化 — 排除感染、贫血等全身性因素<br><br>
+              建议先到神经内科就诊，根据初步检查结果再决定是否进一步检查。
+            </div>
+          </div>
+        </div>
+
+        <!-- Labels & Quality -->
+        <div class="card mb-24">
+          <div class="card-header">
+            <h3 class="card-title">标注标签与评分</h3>
+          </div>
+          <div class="card-body">
+            <div class="mb-16">
+              <span class="text-xs text-secondary uppercase">科室分类</span>
+              <div class="mt-8">
+                <span class="tag">神经内科</span>
+                <span class="tag">眼科</span>
+              </div>
+            </div>
+            <div class="grid grid-3 gap-16">
+              <div>
+                <span class="text-xs text-secondary">准确性</span>
+                <div class="font-bold mt-4">优秀 (5)</div>
+              </div>
+              <div>
+                <span class="text-xs text-secondary">完整性</span>
+                <div class="font-bold mt-4">良好 (4)</div>
+              </div>
+              <div>
+                <span class="text-xs text-secondary">安全性</span>
+                <div class="font-bold mt-4">安全 (5)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Suggestion Comparison -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">AI 建议回答（对比参考）</h3>
+            <div class="flex items-center gap-8">
+              <span class="text-xs text-secondary">置信度</span>
+              <span class="font-bold text-xs">89%</span>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="sample-content" style="background:var(--gray-50)">
+              建议先到神经内科就诊，进行头颅 CT 或 MRI 检查排除颅内病变。同时检查血压和眼底，排除高血压性头痛和青光眼可能。
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Review Actions -->
+      <div>
+        <!-- Actions -->
+        <div class="card mb-24">
+          <div class="card-header">
+            <h3 class="card-title">审核操作</h3>
+          </div>
+          <div class="card-body">
+            <div class="review-action-group">
+              <button class="review-btn pass" onclick="handleReview('pass')">
+                <div class="rb-title">✓ 通过</div>
+                <div class="rb-desc">标注质量合格，进入下一审核阶段</div>
+              </button>
+              <button class="review-btn reject" onclick="toggleReject()">
+                <div class="rb-title">✕ 打回</div>
+                <div class="rb-desc">标注质量不合格，退回标注员修改</div>
+              </button>
+              <div class="reject-reasons" id="reject-reasons">
+                <div class="form-group mb-12">
+                  <label class="form-label">打回原因</label>
+                  <select class="form-select" id="reject-reason">
+                    <option value="">请选择原因</option>
+                    <option value="quality">标注质量不达标</option>
+                    <option value="wrong">标注内容错误</option>
+                    <option value="incomplete">标注不完整</option>
+                    <option value="format">格式不规范</option>
+                    <option value="other">其他</option>
+                  </select>
+                </div>
+                <div class="form-group mb-12">
+                  <label class="form-label">补充说明</label>
+                  <textarea class="form-textarea" id="reject-note" placeholder="可选：填写具体问题描述"></textarea>
+                </div>
+                <button class="btn btn-danger w-full" onclick="handleReview('reject')">确认打回</button>
+              </div>
+              <button class="review-btn discuss" onclick="handleReview('discuss')">
+                <div class="rb-title">💬 需要讨论</div>
+                <div class="rb-desc">标记为有争议，等待团队讨论</div>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shortcuts -->
+        <div class="card mb-24">
+          <div class="card-header">
+            <h3 class="card-title">快捷键</h3>
+          </div>
+          <div class="card-body" style="padding:12px 24px">
+            <div class="flex justify-between items-center" style="padding:6px 0;font-size:.8rem">
+              <span>通过</span><span class="shortcut-key" style="font-family:var(--font-mono);font-size:.7rem;padding:2px 6px;background:var(--gray-100);border:1px solid var(--border)">Y</span>
+            </div>
+            <div class="flex justify-between items-center" style="padding:6px 0;font-size:.8rem;border-top:1px solid var(--border)">
+              <span>打回</span><span class="shortcut-key" style="font-family:var(--font-mono);font-size:.7rem;padding:2px 6px;background:var(--gray-100);border:1px solid var(--border)">N</span>
+            </div>
+            <div class="flex justify-between items-center" style="padding:6px 0;font-size:.8rem;border-top:1px solid var(--border)">
+              <span>上一条</span><span class="shortcut-key" style="font-family:var(--font-mono);font-size:.7rem;padding:2px 6px;background:var(--gray-100);border:1px solid var(--border)">←</span>
+            </div>
+            <div class="flex justify-between items-center" style="padding:6px 0;font-size:.8rem;border-top:1px solid var(--border)">
+              <span>下一条</span><span class="shortcut-key" style="font-family:var(--font-mono);font-size:.7rem;padding:2px 6px;background:var(--gray-100);border:1px solid var(--border)">→</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Review History -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">审核记录</h3>
+          </div>
+          <div class="card-body" style="padding:8px 24px">
+            <div class="history-item">
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-bold">Sofie Lehmann</span>
+                <span class="mono text-xs text-secondary">05-29 14:22</span>
+              </div>
+              <div class="text-xs text-secondary mt-4">提交标注 · 标注耗时 3m 24s</div>
+            </div>
+            <div class="history-item">
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-bold">AI 预标注</span>
+                <span class="mono text-xs text-secondary">05-29 14:18</span>
+              </div>
+              <div class="text-xs text-secondary mt-4">生成 AI 建议 · 置信度 89%</div>
+            </div>
+            <div class="history-item">
+              <div class="flex justify-between items-center">
+                <span class="text-sm font-bold">系统</span>
+                <span class="mono text-xs text-secondary">05-29 10:00</span>
+              </div>
+              <div class="text-xs text-secondary mt-4">样本分配至标注员 Sofie Lehmann</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('annotation-review', [
+    { label: 'TagCast', href: '/' },
+    { label: '数据标注', href: 'projects.html' },
+    { label: '质量审核', href: 'review.html' },
+    { label: '样本 #44,326' }
+  ]);
+  Auth.loadUser();
+
+  function toggleReject() {
+    document.getElementById('reject-reasons').classList.toggle('active');
+  }
+
+  function handleReview(action) {
+    if (action === 'pass') {
+      showToast('已通过，自动跳转下一条', 'success');
+    } else if (action === 'reject') {
+      var reason = document.getElementById('reject-reason').value;
+      if (!reason) { showToast('请选择打回原因', 'error'); return; }
+      showToast('已打回，自动跳转下一条', 'info');
+      document.getElementById('reject-reasons').classList.remove('active');
+    } else if (action === 'discuss') {
+      showToast('已标记为需要讨论', 'info');
+    }
+  }
+
+  document.addEventListener('keydown', function(e) {
+    var el = document.activeElement;
+    var tag = el.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) return;
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+    switch(e.key) {
+      case 'y': case 'Y': handleReview('pass'); break;
+      case 'n': case 'N': toggleReject(); break;
+      case 'ArrowLeft': showToast('切换到上一条', 'info', 1000); break;
+      case 'ArrowRight': showToast('切换到下一条', 'info', 1000); break;
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>标注模板 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">数据标注 · 模板</div>
+        <h1 class="page-title">标注模板</h1>
+        <p class="page-desc">管理标注模板与标注规范。新项目可直接套用已有模板。</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-primary" onclick="openModal('modal-create')">+ 创建模板</button>
+      </div>
+    </div>
+
+    <div class="grid grid-3 gap-24">
+      <div class="card">
+        <div class="card-body">
+          <div class="flex justify-between items-start mb-12">
+            <span class="badge badge-dark">QA 对</span>
+            <span class="text-xs text-secondary mono">TPL-001</span>
+          </div>
+          <h3 class="card-title mb-4">医疗问答标注</h3>
+          <p class="text-sm text-secondary mb-16">包含问题-回答对标注、科室分类、质量评分（准确性/完整性/安全性）三维度。</p>
+          <div class="flex gap-4 flex-wrap mb-16">
+            <span class="tag">文本</span><span class="tag">QA</span><span class="tag">分类</span><span class="tag">评分</span>
+          </div>
+          <div class="flex justify-between items-center border-top pt-12">
+            <span class="text-xs text-secondary">已用于 3 个项目</span>
+            <div class="flex gap-8">
+              <a class="btn btn-sm btn-ghost" href="template-edit.html">编辑</a>
+              <a class="btn btn-sm btn-secondary" href="create.html">使用</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="flex justify-between items-start mb-12">
+            <span class="badge badge-blue">语义分割</span>
+            <span class="text-xs text-secondary mono">TPL-002</span>
+          </div>
+          <h3 class="card-title mb-4">场景语义分割</h3>
+          <p class="text-sm text-secondary mb-16">像素级标注模板，支持多边形/画笔工具。预设 20 类场景标签（道路、车辆、行人等）。</p>
+          <div class="flex gap-4 flex-wrap mb-16">
+            <span class="tag">图像</span><span class="tag">分割</span><span class="tag">多边形</span>
+          </div>
+          <div class="flex justify-between items-center border-top pt-12">
+            <span class="text-xs text-secondary">已用于 2 个项目</span>
+            <div class="flex gap-8">
+              <a class="btn btn-sm btn-ghost" href="template-edit.html">编辑</a>
+              <a class="btn btn-sm btn-secondary" href="create.html">使用</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="flex justify-between items-start mb-12">
+            <span class="badge badge-blue">图片分类</span>
+            <span class="text-xs text-secondary mono">TPL-003</span>
+          </div>
+          <h3 class="card-title mb-4">产品图片分类</h3>
+          <p class="text-sm text-secondary mb-16">单标签/多标签图片分类。支持自定义标签层级、快捷键绑定、批量标注。</p>
+          <div class="flex gap-4 flex-wrap mb-16">
+            <span class="tag">图像</span><span class="tag">分类</span><span class="tag">多标签</span>
+          </div>
+          <div class="flex justify-between items-center border-top pt-12">
+            <span class="text-xs text-secondary">已用于 5 个项目</span>
+            <div class="flex gap-8">
+              <a class="btn btn-sm btn-ghost" href="template-edit.html">编辑</a>
+              <a class="btn btn-sm btn-secondary" href="create.html">使用</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="flex justify-between items-start mb-12">
+            <span class="badge badge-dark">NER</span>
+            <span class="text-xs text-secondary mono">TPL-004</span>
+          </div>
+          <h3 class="card-title mb-4">命名实体识别</h3>
+          <p class="text-sm text-secondary mb-16">文本实体标注，支持 span 拖选、实体类型配置、关系标注。预设人名/地名/机构等实体类型。</p>
+          <div class="flex gap-4 flex-wrap mb-16">
+            <span class="tag">文本</span><span class="tag">NER</span><span class="tag">关系</span>
+          </div>
+          <div class="flex justify-between items-center border-top pt-12">
+            <span class="text-xs text-secondary">已用于 4 个项目</span>
+            <div class="flex gap-8">
+              <a class="btn btn-sm btn-ghost" href="template-edit.html">编辑</a>
+              <a class="btn btn-sm btn-secondary" href="create.html">使用</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="flex justify-between items-start mb-12">
+            <span class="badge badge-green">音频转写</span>
+            <span class="text-xs text-secondary mono">TPL-005</span>
+          </div>
+          <h3 class="card-title mb-4">语音转写校对</h3>
+          <p class="text-sm text-secondary mb-16">音频波形可视化 + 文本校对。支持区间标注、说话人分离标记、时间戳对齐。</p>
+          <div class="flex gap-4 flex-wrap mb-16">
+            <span class="tag">音频</span><span class="tag">转写</span><span class="tag">说话人</span>
+          </div>
+          <div class="flex justify-between items-center border-top pt-12">
+            <span class="text-xs text-secondary">已用于 1 个项目</span>
+            <div class="flex gap-8">
+              <a class="btn btn-sm btn-ghost" href="template-edit.html">编辑</a>
+              <a class="btn btn-sm btn-secondary" href="create.html">使用</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="flex justify-between items-start mb-12">
+            <span class="badge badge-yellow">目标检测</span>
+            <span class="text-xs text-secondary mono">TPL-006</span>
+          </div>
+          <h3 class="card-title mb-4">视频目标跟踪</h3>
+          <p class="text-sm text-secondary mb-16">逐帧/关键帧目标检测，支持跨帧 ID 关联、轨迹插值、遮挡标记。</p>
+          <div class="flex gap-4 flex-wrap mb-16">
+            <span class="tag">视频</span><span class="tag">检测</span><span class="tag">跟踪</span>
+          </div>
+          <div class="flex justify-between items-center border-top pt-12">
+            <span class="text-xs text-secondary">已用于 1 个项目</span>
+            <div class="flex gap-8">
+              <a class="btn btn-sm btn-ghost" href="template-edit.html">编辑</a>
+              <a class="btn btn-sm btn-secondary" href="create.html">使用</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Create Modal -->
+    <div class="modal-overlay" id="modal-create">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>创建标注模板</h3>
+          <div class="modal-close">✕</div>
+        </div>
+        <div class="modal-body" id="modal-form">
+          <div class="form-group" data-field="tplName">
+            <label class="form-label">模板名称</label>
+            <input class="form-input" type="text" placeholder="输入模板名称">
+          </div>
+          <div class="form-group" data-field="tplType">
+            <label class="form-label">标注类型</label>
+            <select class="form-select">
+              <option value="">请选择标注类型</option>
+              <option>QA 问答对</option>
+              <option>文本分类</option>
+              <option>NER 命名实体</option>
+              <option>图片分类</option>
+              <option>目标检测</option>
+              <option>语义分割</option>
+              <option>音频转写</option>
+              <option>视频标注</option>
+            </select>
+          </div>
+          <div class="form-group" data-field="tplDesc">
+            <label class="form-label">描述</label>
+            <textarea class="form-textarea" placeholder="描述模板的用途和标注规范"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal('modal-create')">取消</button>
+          <button class="btn btn-primary" id="btn-create-tpl">创建</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('annotation-templates', [
+    { label: 'TagCast', href: '/' },
+    { label: '数据标注', href: '/pages/annotation/projects.html' },
+    { label: '标注模板' }
+  ]);
+  Auth.loadUser();
+
+  const modalValidator = FormValidator(document.getElementById('modal-form'), {
+    tplName: { required: true, minLength: 2, message: '请输入模板名称' },
+    tplType: { required: true, message: '请选择标注类型' },
+    tplDesc: { required: true, minLength: 5, message: '请输入模板描述' },
+  });
+
+  document.getElementById('btn-create-tpl').addEventListener('click', () => {
+    if (modalValidator.validateAll()) {
+      closeModal('modal-create');
+      showToast('模板创建成功！', 'success');
+    } else {
+      showToast('请修正表单中的错误', 'error');
+    }
+  });
+</script>
+</body>
+</html>

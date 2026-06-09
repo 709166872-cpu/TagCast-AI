@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>注册 — TagCast</title>
+  <link rel="stylesheet" href="../assets/css/style.css?v=20260602a">
+  <style>
+    .pwd-strength{display:flex;gap:4px;margin-top:8px}
+    .pwd-bar{flex:1;height:4px;background:var(--gray-200);transition:background .2s}
+    .pwd-bar.weak{background:var(--danger)}
+    .pwd-bar.medium{background:var(--warning)}
+    .pwd-bar.strong{background:var(--success)}
+    .pwd-label{font-size:.75rem;margin-top:4px}
+  </style>
+</head>
+<body>
+
+<div class="login-page">
+  <!-- Left Panel -->
+  <div class="login-left">
+    <div class="ll-badge">TagCast Platform</div>
+    <h1>BUILD BETTER<br>MODELS WITH<br>BETTER DATA.</h1>
+    <p>全链路 AI 数据标注平台，覆盖数据管理、智能标注、模型训练与评测。多模态支持，AI 辅助标注提升 60% 效率。</p>
+    <div class="ll-stats">
+      <div class="ll-stat">
+        <div class="value">5+</div>
+        <div class="label">数据模态</div>
+      </div>
+      <div class="ll-stat">
+        <div class="value">98%</div>
+        <div class="label">标注精度</div>
+      </div>
+      <div class="ll-stat">
+        <div class="value">60%</div>
+        <div class="label">效率提升</div>
+      </div>
+      <div class="ll-stat">
+        <div class="value">3级</div>
+        <div class="label">审核流程</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="login-right">
+    <div class="login-form">
+      <h2>创建账户</h2>
+      <p class="form-subtitle">注册 TagCast 平台账户，开始数据标注之旅</p>
+
+      <div id="reg-msg" style="display:none;padding:12px;margin-bottom:16px;border-radius:6px;font-size:14px"></div>
+
+      <form onsubmit="handleRegister(event)" id="register-form">
+        <div class="form-group">
+          <label class="form-label">用户名</label>
+          <input class="form-input" type="text" id="reg-name" placeholder="输入用户名" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">邮箱地址</label>
+          <input class="form-input" type="email" id="reg-email" placeholder="name@example.com" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">密码</label>
+          <input class="form-input" type="password" id="reg-pwd" placeholder="至少 8 位，含大小写字母和数字" required oninput="checkStrength(this.value)">
+          <div class="pwd-strength">
+            <div class="pwd-bar" id="bar1"></div>
+            <div class="pwd-bar" id="bar2"></div>
+            <div class="pwd-bar" id="bar3"></div>
+          </div>
+          <div class="pwd-label text-secondary" id="pwd-label"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">确认密码</label>
+          <input class="form-input" type="password" id="reg-pwd2" placeholder="再次输入密码" required>
+          <div class="form-hint text-danger" id="pwd-match-hint"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-check">
+            <input type="checkbox" id="agree-terms" required> 我已阅读并同意<a href="javascript:void(0)" style="color:var(--red)">服务条款</a>和<a href="javascript:void(0)" style="color:var(--red)">隐私政策</a>
+          </label>
+        </div>
+        <button class="btn btn-primary btn-lg w-full mt-16" type="submit" id="btn-register">注册</button>
+      </form>
+
+      <p class="text-center mt-24 text-sm text-secondary">
+        已有账户？<a href="login.html" style="color:var(--red);font-weight:600">去登录</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/js/api.js?v=20260605a"></script>
+<script>
+function showMsg(text, type) {
+  var el = document.getElementById('reg-msg');
+  el.textContent = text;
+  el.style.display = 'block';
+  if (type === 'error') {
+    el.style.background = 'var(--danger-bg, #FEE2E2)';
+    el.style.color = 'var(--danger, #DC2626)';
+  } else {
+    el.style.background = '#DCFCE7';
+    el.style.color = '#16A34A';
+  }
+}
+
+function checkStrength(pwd) {
+  var bar1 = document.getElementById('bar1');
+  var bar2 = document.getElementById('bar2');
+  var bar3 = document.getElementById('bar3');
+  var label = document.getElementById('pwd-label');
+  bar1.className = 'pwd-bar';
+  bar2.className = 'pwd-bar';
+  bar3.className = 'pwd-bar';
+
+  if (!pwd) { label.textContent = ''; return; }
+
+  var score = 0;
+  if (pwd.length >= 8) score++;
+  if (/[a-z]/.test(pwd) && /[A-Z]/.test(pwd)) score++;
+  if (/\d/.test(pwd)) score++;
+  if (/[^a-zA-Z0-9]/.test(pwd)) score++;
+
+  if (score <= 1) {
+    bar1.classList.add('weak');
+    label.textContent = '弱';
+    label.style.color = 'var(--danger)';
+  } else if (score <= 2) {
+    bar1.classList.add('medium');
+    bar2.classList.add('medium');
+    label.textContent = '中';
+    label.style.color = 'var(--warning)';
+  } else {
+    bar1.classList.add('strong');
+    bar2.classList.add('strong');
+    bar3.classList.add('strong');
+    label.textContent = '强';
+    label.style.color = 'var(--success)';
+  }
+}
+
+document.getElementById('reg-pwd2').addEventListener('input', function() {
+  var hint = document.getElementById('pwd-match-hint');
+  var pwd = document.getElementById('reg-pwd').value;
+  if (this.value && this.value !== pwd) {
+    hint.textContent = '两次输入的密码不一致';
+  } else {
+    hint.textContent = '';
+  }
+});
+
+async function handleRegister(e) {
+  e.preventDefault();
+  var username = document.getElementById('reg-name').value.trim();
+  var email = document.getElementById('reg-email').value.trim();
+  var pwd = document.getElementById('reg-pwd').value;
+  var pwd2 = document.getElementById('reg-pwd2').value;
+
+  if (pwd.length < 8) {
+    document.getElementById('pwd-label').textContent = '密码至少需要 8 位';
+    document.getElementById('pwd-label').style.color = 'var(--danger)';
+    return;
+  }
+  if (pwd !== pwd2) {
+    document.getElementById('pwd-match-hint').textContent = '两次输入的密码不一致';
+    return;
+  }
+  if (!document.getElementById('agree-terms').checked) {
+    return;
+  }
+
+  var btn = document.getElementById('btn-register');
+  btn.disabled = true;
+  btn.textContent = '注册中...';
+
+  try {
+    await api.auth.register({
+      username: username,
+      email: email,
+      password: pwd
+    });
+    window.location.href = 'login.html?registered=1';
+  } catch (err) {
+    showMsg(err.message || '注册失败，请重试', 'error');
+    btn.disabled = false;
+    btn.textContent = '注册';
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# Environment files (contain secrets)
+.env
+.env.local
+.env.production
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+*.pyc
+.pytest_cache/
+
+# SQLite database files
+*.db
+*.sqlite3
+
+# Uploads
+uploads/*
+!uploads/.gitkeep
+
+# SSL certificates
+nginx/certs/*.pem
+nginx/certs/*.key
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+
+# Logs
+*.log
+
+# Docker data (should never be committed)
+pgdata/
+redisdata/

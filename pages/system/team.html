@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>团队管理 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">系统 · 团队管理</div>
+        <h1 class="page-title">团队管理</h1>
+        <p class="page-desc">管理团队成员与角色权限。邀请新成员、分配项目权限。</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="openModal('modal-join')">申请加入团队</button>
+        <button class="btn btn-primary" onclick="openModal('modal-invite')">+ 邀请成员</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid mb-32">
+      <div class="stat-card accent">
+        <div class="stat-label">团队成员</div>
+        <div class="stat-value" id="s-total">—</div>
+        <div class="stat-sub">全部成员</div>
+      </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="flex justify-between items-center mb-24">
+      <div class="filter-tabs" data-tabs>
+        <div class="filter-tab active" data-role="">全部</div>
+        <div class="filter-tab" data-role="admin">管理员</div>
+        <div class="filter-tab" data-role="algorithm_engineer">算法工程师</div>
+        <div class="filter-tab" data-role="annotator">标注员</div>
+        <div class="filter-tab" data-role="reviewer">审核员</div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>成员</th>
+          <th>角色</th>
+          <th>邮箱</th>
+          <th>最后活跃</th>
+          <th>状态</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="tm-tbody">
+        <tr><td colspan="6"><div class="empty-state" style="padding:40px 0"><div class="empty-icon">👥</div><div class="empty-title">暂无团队成员</div><div class="empty-desc">点击上方「邀请成员」按钮添加第一个成员</div></div></td></tr>
+      </tbody>
+    </table>
+
+    <!-- Invite Modal -->
+    <div class="modal-overlay" id="modal-invite">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>邀请成员加入团队</h3>
+          <div class="modal-close">✕</div>
+        </div>
+        <div class="modal-body">
+          <p class="text-sm text-secondary mb-16">输入用户名或邮箱地址（任填一项），对方将收到加入团队的邀请通知。</p>
+          <div class="form-group">
+            <label class="form-label">用户名</label>
+            <input class="form-input" type="text" id="inv-username" placeholder="输入已注册的用户名">
+          </div>
+          <div class="form-group">
+            <label class="form-label">邮箱地址</label>
+            <input class="form-input" type="email" id="inv-email" placeholder="name@company.com">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal('modal-invite')">取消</button>
+          <button class="btn btn-primary" id="btn-invite">发送邀请</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Join Request Modal -->
+    <div class="modal-overlay" id="modal-join">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>申请加入团队</h3>
+          <div class="modal-close">✕</div>
+        </div>
+        <div class="modal-body">
+          <p class="text-sm text-secondary mb-16">输入团队管理员的用户名或邮箱，对方将收到您的加入申请。</p>
+          <div class="form-group">
+            <label class="form-label">管理员用户名</label>
+            <input class="form-input" type="text" id="join-username" placeholder="输入管理员用户名">
+          </div>
+          <div class="form-group">
+            <label class="form-label">管理员邮箱</label>
+            <input class="form-input" type="email" id="join-email" placeholder="admin@company.com">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="closeModal('modal-join')">取消</button>
+          <button class="btn btn-primary" id="btn-join">发送申请</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+
+  initAdminLayout('sys-team', [
+    { label: 'TagCast', href: '/' },
+    { label: '系统', href: '/pages/system/settings.html' },
+    { label: '团队管理' }
+  ]);
+  Auth.loadUser();
+
+  var currentRole = '';
+  var roleMap = { admin:'管理员', algorithm_engineer:'算法工程师', annotator:'标注员', reviewer:'审核员', project_manager:'项目经理' };
+  var roleBadge = { admin:'badge-red', algorithm_engineer:'badge-blue', annotator:'badge-dark', reviewer:'badge-green', project_manager:'badge-yellow' };
+
+  async function loadUsers() {
+    var params = {};
+    if (currentRole) params.role = currentRole;
+
+    try {
+      var users = await api.users.list(params);
+      document.getElementById('s-total').textContent = users.length;
+
+      var tbody = document.getElementById('tm-tbody');
+      if (users.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state" style="padding:40px 0"><div class="empty-icon">📂</div><div class="empty-title">暂无成员</div><div class="empty-desc">点击上方按钮邀请第一个成员</div></div></td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = '';
+      users.forEach(function(u) {
+        var initials = (u.username || '').substring(0,2).toUpperCase();
+        var lastLogin = u.last_login_at ? new Date(u.last_login_at).toLocaleString('zh-CN') : '从未登录';
+        var statusClass = u.status === 'active' ? 'success' : 'neutral';
+        var statusText = u.status === 'active' ? '活跃' : '已禁用';
+        var tr = document.createElement('tr');
+
+        var tdUser = document.createElement('td');
+        var metaDiv = document.createElement('div'); metaDiv.className = 'table-meta';
+        var avatarDiv = document.createElement('div'); avatarDiv.className = 'avatar'; avatarDiv.textContent = initials;
+        var infoWrap = document.createElement('div');
+        var nameDiv = document.createElement('div'); nameDiv.className = 'meta-text font-bold'; nameDiv.textContent = u.username;
+        infoWrap.appendChild(nameDiv);
+        metaDiv.appendChild(avatarDiv); metaDiv.appendChild(infoWrap);
+        tdUser.appendChild(metaDiv);
+
+        var tdRole = document.createElement('td');
+        var badge = document.createElement('span'); badge.className = 'badge ' + (roleBadge[u.role] || 'badge-dark'); badge.textContent = roleMap[u.role] || u.role;
+        tdRole.appendChild(badge);
+
+        var tdEmail = document.createElement('td'); tdEmail.className = 'text-sm'; tdEmail.textContent = u.email;
+        var tdLogin = document.createElement('td'); tdLogin.className = 'mono text-sm'; tdLogin.textContent = lastLogin;
+
+        var tdStatus = document.createElement('td');
+        var statusSpan = document.createElement('span'); statusSpan.className = 'status-dot ' + statusClass; statusSpan.textContent = statusText;
+        tdStatus.appendChild(statusSpan);
+
+        var tdActions = document.createElement('td'); tdActions.className = 'col-actions';
+        if (u.role !== 'admin') {
+          var delBtn = document.createElement('button'); delBtn.className = 'danger'; delBtn.textContent = '禁用';
+          delBtn.addEventListener('click', (function(id, name) { return function() { deactivateUser(id, name); }; })(u.id, u.username));
+          tdActions.appendChild(delBtn);
+        }
+
+        tr.appendChild(tdUser); tr.appendChild(tdRole); tr.appendChild(tdEmail); tr.appendChild(tdLogin); tr.appendChild(tdStatus); tr.appendChild(tdActions);
+        tbody.appendChild(tr);
+      });
+
+    } catch (err) {
+      showToast('加载成员列表失败: ' + err.message, 'error');
+    }
+  }
+
+  function deactivateUser(id, name) {
+    confirmAction('确定要禁用成员「' + name + '」吗？', async function() {
+      try {
+        await api.users.delete(id);
+        showToast('成员已禁用', 'info');
+        loadUsers();
+      } catch (err) {
+        showToast('操作失败: ' + err.message, 'error');
+      }
+    });
+  }
+
+  // ── Send team invite notification ──
+  document.getElementById('btn-invite').addEventListener('click', async function() {
+    var username = document.getElementById('inv-username').value.trim();
+    var email = document.getElementById('inv-email').value.trim();
+    if (!username && !email) { showToast('请输入用户名或邮箱', 'error'); return; }
+    var me; try { me = JSON.parse(localStorage.getItem('df_user')); } catch(e) {}
+    var sender = me ? me.username : '管理员';
+    try {
+      await api.system.sendNotification({
+        username: username, email: email,
+        title: '团队邀请',
+        content: sender + ' 邀请你加入团队。请联系管理员确认加入。',
+        type: 'invite',
+        link: '/pages/system/team.html'
+      });
+      closeModal('modal-invite');
+      showToast('邀请已发送', 'success');
+      document.getElementById('inv-username').value = '';
+      document.getElementById('inv-email').value = '';
+    } catch (err) { showToast('发送失败: ' + err.message, 'error'); }
+  });
+
+  // ── Send join request notification ──
+  document.getElementById('btn-join').addEventListener('click', async function() {
+    var username = document.getElementById('join-username').value.trim();
+    var email = document.getElementById('join-email').value.trim();
+    if (!username && !email) { showToast('请输入管理员用户名或邮箱', 'error'); return; }
+    var me; try { me = JSON.parse(localStorage.getItem('df_user')); } catch(e) {}
+    var sender = me ? me.username : '用户';
+    try {
+      await api.system.sendNotification({
+        username: username, email: email,
+        title: '加入团队申请',
+        content: sender + ' 申请加入你的团队。请在团队管理页面处理。',
+        type: 'join_request',
+        link: '/pages/system/team.html'
+      });
+      closeModal('modal-join');
+      showToast('申请已发送', 'success');
+      document.getElementById('join-username').value = '';
+      document.getElementById('join-email').value = '';
+    } catch (err) { showToast('发送失败: ' + err.message, 'error'); }
+  });
+
+  document.querySelectorAll('.filter-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.filter-tab').forEach(function(t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      currentRole = tab.dataset.role || '';
+      loadUsers();
+    });
+  });
+
+  loadUsers();
+</script>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D 点云标注 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>.scene-3d{background:var(--gray-900);min-height:450px;display:flex;align-items:center;justify-content:center;position:relative;color:var(--gray-400)}.scene-3d .grid-floor{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,.03) 40px),repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,.03) 40px)}.anno-list-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:.8rem}.color-dot{width:10px;height:10px;flex-shrink:0}.view-btn{padding:4px 8px;font-size:.7rem;font-weight:700;border:1px solid var(--border);cursor:pointer;background:var(--white);text-transform:uppercase;letter-spacing:.05em}.view-btn:hover{background:var(--gray-50)}.view-btn.active{background:var(--black);color:var(--white);border-color:var(--black)}</style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page" style="padding:0;display:flex;flex-direction:column;flex:1">
+    <div class="workspace-toolbar" style="padding:8px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <div class="flex items-center gap-8">
+        <a href="projects.html" class="btn btn-sm btn-ghost">← 返回</a>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <span class="font-bold text-sm">工业零件点云标注</span>
+        <span class="badge badge-gray">3D 点云</span>
+        <span class="mono text-xs text-secondary">PRJ-2026-013</span>
+      </div>
+      <div class="flex items-center gap-8">
+        <span class="text-xs text-secondary">0 / 680</span>
+        <div class="progress-bar" style="width:100px;height:4px"><div class="progress-fill" style="width:0%"></div></div>
+        <span class="text-xs font-bold">0%</span>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <button class="btn btn-sm btn-secondary">保存</button>
+        <button class="btn btn-sm btn-primary">提交审核</button>
+      </div>
+    </div>
+    <div class="workspace-layout">
+      <div class="workspace-panel">
+        <div class="workspace-panel-header"><h4>点云队列</h4><span class="text-xs text-secondary">680 剩余</span></div>
+        <div class="workspace-panel-body">
+          <div class="queue-item active"><span class="q-num">#0001</span><span class="q-preview">part_scan_0001.pcd</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#0002</span><span class="q-preview">part_scan_0002.pcd</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#0003</span><span class="q-preview">part_scan_0003.pcd</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#0004</span><span class="q-preview">part_scan_0004.pcd</span><span class="q-status pending"></span></div>
+        </div>
+      </div>
+      <div class="workspace-canvas">
+        <div class="workspace-toolbar">
+          <button class="toolbar-btn active">📦 3D 框</button>
+          <button class="toolbar-btn">✎ 点云分割</button>
+          <div class="toolbar-divider"></div>
+          <button class="toolbar-btn">↺ 旋转</button>
+          <button class="toolbar-btn">↕ 平移</button>
+          <button class="toolbar-btn">🔍 缩放</button>
+          <div class="toolbar-divider"></div>
+          <div class="flex gap-4">
+            <span class="text-xs text-secondary" style="align-self:center">视角：</span>
+            <button class="view-btn active">俯视</button>
+            <button class="view-btn">正视</button>
+            <button class="view-btn">侧视</button>
+            <button class="view-btn">自由</button>
+          </div>
+        </div>
+        <div class="scene-3d" style="flex:1">
+          <div class="grid-floor"></div>
+          <div style="text-align:center;position:relative;z-index:1">
+            <div style="font-size:4rem;margin-bottom:12px">📦</div>
+            <div style="font-size:1rem;font-weight:600">3D 点云可视化区域</div>
+            <div style="font-size:.8rem;margin-top:8px;color:var(--gray-500)">part_scan_0001.pcd · 245,000 点 · 鼠标拖拽旋转</div>
+          </div>
+        </div>
+      </div>
+      <div class="workspace-panel" style="border-left:1px solid var(--border);border-right:none">
+        <div class="workspace-panel-header"><h4>3D 标注</h4><span class="text-xs text-secondary">0 个对象</span></div>
+        <div class="workspace-panel-body" style="padding:16px 20px">
+          <div class="empty-state" style="padding:24px 0">
+            <div class="empty-icon">📦</div>
+            <h3>暂无标注</h3>
+            <p>使用左侧工具栏的「3D 框」或「点云分割」开始标注</p>
+          </div>
+          <div class="divider-line"></div>
+          <h4 style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;color:var(--text-secondary)">标签类别</h4>
+          <div class="flex flex-wrap gap-4">
+            <span class="tag">齿轮</span>
+            <span class="tag">轴承</span>
+            <span class="tag">螺栓</span>
+            <span class="tag">外壳</span>
+            <span class="tag">连接件</span>
+            <span class="tag">缺陷区域</span>
+          </div>
+          <div class="divider-line"></div>
+          <h4 style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;color:var(--text-secondary)">点云信息</h4>
+          <div style="font-size:.78rem;color:var(--text-secondary);line-height:1.8">
+            <div>文件：part_scan_0001.pcd</div>
+            <div>点数：245,000</div>
+            <div>格式：PCD (ASCII)</div>
+            <div>扫描设备：Artec Eva</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+if (!Auth.requireAuth()) throw new Error('redirect');
+initAdminLayout('annotation-projects',[{label:'TagCast',href:'/'},{label:'标注项目',href:'/pages/annotation/projects.html'},{label:'3D 点云标注'}]);
+  Auth.loadUser();</script>
+</body>
+</html>

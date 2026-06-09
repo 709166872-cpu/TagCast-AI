@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>标注任务 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260603d">
+  <style>
+    .mt-tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+    .mt-tab{padding:8px 16px;border:1px solid var(--border);background:var(--white);cursor:pointer;font-size:.88rem;display:flex;align-items:center;gap:8px}
+    .mt-tab.active{border-color:var(--gray-800);background:var(--gray-800);color:#fff}
+    .mt-tab .cnt{font-size:.72rem;background:var(--gray-100);color:var(--text-secondary);border-radius:10px;padding:1px 8px}
+    .mt-tab.active .cnt{background:rgba(255,255,255,.25);color:#fff}
+    .mt-panel{display:none}
+    .mt-panel.active{display:block}
+    .stage-flow{font-size:.78rem;color:var(--text-secondary)}
+    .stage-flow b{color:var(--text)}
+    /* project cards in list view */
+    .pj-card{display:flex;align-items:center;gap:16px;padding:16px 20px;border:1px solid var(--border);background:var(--white);margin-bottom:8px;flex-wrap:wrap}
+    .pj-card:hover{border-color:var(--gray-400)}
+    .pj-card .pj-main{flex:1;min-width:180px}
+    .pj-card .pj-name{font-weight:600;font-size:.92rem}
+    .pj-card .pj-id{font-size:.72rem;color:var(--text-secondary);font-family:var(--font-mono)}
+    .pj-card .pj-stats{font-size:.82rem;color:var(--text-secondary);margin-top:4px}
+    .pj-card .pj-stats b{color:var(--text)}
+    .pj-card .pj-bar{width:160px}
+    .pj-card .pj-action{flex-shrink:0}
+    /* detail view back button */
+    .detail-back{display:flex;align-items:center;gap:8px;margin-bottom:16px;font-size:.88rem;cursor:pointer;color:var(--text-secondary)}
+    .detail-back:hover{color:var(--text)}
+    .detail-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px}
+    .detail-title{font-size:1rem;font-weight:700}
+    .detail-badge{font-size:.78rem;color:var(--text-secondary)}
+    /* modal */
+    pre.mt-pre{font-size:.78rem;background:var(--gray-50);border:1px solid var(--border);padding:10px;max-height:220px;overflow:auto;white-space:pre-wrap;border-radius:4px}
+    .reject-inline{display:none;margin-top:8px}
+    .reject-inline.active{display:flex;gap:8px;align-items:flex-start}
+    .reject-inline textarea{flex:1;min-height:36px}
+    .item-actions{display:flex;gap:6px;align-items:center}
+    .item-actions a,.item-actions button{font-size:.82rem;cursor:pointer;padding:4px 10px;border:1px solid var(--border);background:var(--white)}
+    .item-actions a:hover,.item-actions button:hover{background:var(--gray-50)}
+    .item-actions .pass-btn{color:var(--success);border-color:var(--success)}
+    .item-actions .pass-btn:hover{background:var(--success);color:#fff}
+    .item-actions .reject-btn{color:var(--danger);border-color:var(--danger)}
+    .item-actions .reject-btn:hover{background:var(--danger);color:#fff}
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+
+    <div class="page-header">
+      <div class="section-label">数据标注 · 我的任务</div>
+      <h1 class="page-title">标注任务</h1>
+      <p class="page-desc stage-flow"><b>标注 → 质检 → 审核</b>：标注员提交后，质检员可逐条质检已提交的内容；质检通过后进入创建者审核。</p>
+    </div>
+
+    <div class="mt-tabs" id="mt-tabs">
+      <div class="mt-tab active" data-tab="annotate">待标注 <span class="cnt" id="cnt-annotate">0</span></div>
+      <div class="mt-tab" data-tab="qc">质检 <span class="cnt" id="cnt-qc">0</span></div>
+      <div class="mt-tab" data-tab="audit">审核 <span class="cnt" id="cnt-audit">0</span></div>
+    </div>
+
+    <!-- 待标注 -->
+    <div class="mt-panel active" data-panel="annotate">
+      <div id="box-annotate"><div class="text-sm text-secondary" style="padding:40px;text-align:center">加载中...</div></div>
+    </div>
+
+    <!-- 质检 -->
+    <div class="mt-panel" data-panel="qc">
+      <div id="box-qc"><div class="text-sm text-secondary" style="padding:40px;text-align:center">加载中...</div></div>
+    </div>
+
+    <!-- 审核 -->
+    <div class="mt-panel" data-panel="audit">
+      <div id="box-audit"><div class="text-sm text-secondary" style="padding:40px;text-align:center">加载中...</div></div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('annotation-tasks', [
+    { label: 'TagCast', href: '/' },
+    { label: '数据标注', href: 'projects.html' },
+    { label: '标注任务' }
+  ]);
+  Auth.loadUser();
+
+  var DATA = null;
+  var activeTab = 'annotate';
+
+  /* ═══════════════ Tab switching ═══════════════ */
+  document.querySelectorAll('#mt-tabs .mt-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('#mt-tabs .mt-tab').forEach(function(t){ t.classList.remove('active'); });
+      tab.classList.add('active');
+      activeTab = tab.dataset.tab;
+      document.querySelectorAll('.mt-panel').forEach(function(p){
+        p.classList.toggle('active', p.dataset.panel === activeTab);
+      });
+    });
+  });
+
+  /* ═══════════════ Load ═══════════════ */
+  async function load() {
+    try {
+      DATA = await api.annotation.myTasks();
+      var c = DATA.counts || {};
+      document.getElementById('cnt-annotate').textContent = c.annotate_todo || 0;
+      document.getElementById('cnt-qc').textContent = (c.qc_startable||0) + '/' + (c.qc_startable + (DATA.qc||[]).reduce(function(s,p){return s+p.qc_done+p.waiting;},0) || 0);
+      document.getElementById('cnt-audit').textContent = (c.audit_startable||0) + '/' + ((DATA.audit||[]).reduce(function(s,p){return s+p.total;},0) || 0);
+      renderAnnotateList(DATA.annotate || []);
+      renderQcList(DATA.qc || []);
+      renderAuditList(DATA.audit || []);
+    } catch (e) {
+      ['box-annotate','box-qc','box-audit'].forEach(function(id){
+        document.getElementById(id).innerHTML = '<div style="text-align:center;padding:30px;color:var(--red)">加载失败: ' + escapeHtml(e.message) + '</div>';
+      });
+    }
+  }
+
+  function emptyCard(text) {
+    return '<div class="empty-state" style="padding:40px 0;text-align:center"><div class="empty-icon">📭</div><div class="empty-title">' + escapeHtml(text) + '</div></div>';
+  }
+  function pctBar(done, total) {
+    var pct = total > 0 ? Math.round(done / total * 100) : 0;
+    return '<div class="progress-bar" style="height:6px"><div class="progress-fill" style="width:'+Math.min(pct,100)+'%;background:var(--success)"></div></div>';
+  }
+
+  /* ═══════════════ 待标注 — 项目列表 ═══════════════ */
+  function renderAnnotateList(list) {
+    var box = document.getElementById('box-annotate');
+    if (!list.length) { box.innerHTML = emptyCard('暂无待标注任务'); return; }
+    box.innerHTML = '';
+    list.forEach(function(p) {
+      var card = document.createElement('div'); card.className = 'pj-card';
+      var done = p.submitted_plus || 0;
+      var pct = p.total > 0 ? Math.round(done / p.total * 100) : 0;
+      var rejNote = p.rejected > 0 ? '<span style="color:var(--danger);margin-left:8px">' + p.rejected + ' 条被打回</span>' : '';
+      card.innerHTML =
+        '<div class="pj-main">' +
+          '<div class="pj-name">' + escapeHtml(p.project_name) + '</div>' +
+          '<div class="pj-id">#' + p.project_id + '</div>' +
+          '<div class="pj-stats">待标注 <b>' + p.todo + '</b> · 已提交 <b>' + done + '</b> · 共 ' + p.total + ' 条' + rejNote + '</div>' +
+        '</div>' +
+        '<div class="pj-bar" style="min-width:120px">' +
+          '<div class="text-xs text-secondary mb-4" style="text-align:right">' + pct + '%</div>' +
+          pctBar(done, p.total) +
+        '</div>' +
+        '<div class="pj-action"><a class="btn btn-sm ' + (p.todo > 0 ? 'btn-primary' : 'btn-secondary') + '" href="workspace.html?project_id=' + p.project_id + (p.todo === 0 ? '&readonly=1' : '') + '">' + (p.todo > 0 ? '进入标注' : '查看标注') + '</a></div>';
+      box.appendChild(card);
+    });
+  }
+
+  /* ═══════════════ 质检 — 项目列表 + 下钻 ═══════════════ */
+  function renderQcList(list) {
+    var box = document.getElementById('box-qc');
+    if (!list.length) { box.innerHTML = emptyCard('暂无质检任务'); return; }
+    box.innerHTML = '';
+    list.forEach(function(p) {
+      var card = document.createElement('div'); card.className = 'pj-card';
+      var done = p.qc_done || 0;
+      var pct = p.total > 0 ? Math.round(done / p.total * 100) : 0;
+      card.innerHTML =
+        '<div class="pj-main">' +
+          '<div class="pj-name">' + escapeHtml(p.project_name) + '</div>' +
+          '<div class="pj-id">#' + p.project_id + '</div>' +
+          '<div class="pj-stats">可质检 <b>' + (p.startable||0) + '</b> · 已质检 <b>' + done + '</b> · 待标注 ' + (p.waiting||0) + ' · 共 ' + p.total + ' 条</div>' +
+        '</div>' +
+        '<div class="pj-bar" style="min-width:120px">' +
+          '<div class="text-xs text-secondary mb-4" style="text-align:right">' + pct + '%</div>' +
+          pctBar(done, p.total) +
+        '</div>' +
+        '<div class="pj-action"></div>';
+      var btn = document.createElement('button');
+      btn.className = 'btn btn-sm ' + ((p.startable||0) > 0 ? 'btn-primary' : 'btn-secondary');
+      btn.textContent = (p.startable||0) > 0 ? '进入质检 (' + p.startable + ')' : '查看进度';
+      btn.addEventListener('click', function() { goQcWorkspace(p, 'qc'); });
+      card.querySelector('.pj-action').appendChild(btn);
+      box.appendChild(card);
+    });
+  }
+
+  function goQcWorkspace(proj, mode) {
+    window.location.href = 'qc-workspace.html?project_id=' + proj.project_id + '&name=' + encodeURIComponent(proj.project_name) + '&mode=' + mode;
+  }
+
+  /* ═══════════════ 审核 — 项目列表 + 下钻 ═══════════════ */
+  function renderAuditList(list) {
+    var box = document.getElementById('box-audit');
+    if (!list.length) { box.innerHTML = emptyCard('暂无审核任务（仅项目创建者可见）'); return; }
+    box.innerHTML = '';
+    list.forEach(function(p) {
+      var done = p.done || 0;
+      var ready = p.startable || 0;
+      var totalBatches = p.total_batches || 0;
+      // Determine status label + color
+      var statusLabel, statusColor;
+      if (done > 0 && done >= totalBatches) {
+        statusLabel = '审核通过'; statusColor = 'var(--success)';
+      } else if (ready > 0) {
+        statusLabel = '待审核（' + ready + ' 批）'; statusColor = 'var(--warning, #f59e0b)';
+      } else {
+        statusLabel = '尚未标完/质检'; statusColor = 'var(--text-secondary)';
+      }
+      var card = document.createElement('div'); card.className = 'pj-card';
+      card.innerHTML =
+        '<div class="pj-main">' +
+          '<div class="pj-name">' + escapeHtml(p.project_name) + '</div>' +
+          '<div class="pj-id">#' + p.project_id + '</div>' +
+          '<div class="pj-stats">可审核 <b>' + ready + '</b> 批 · 已审核 <b>' + done + '</b> 批 · 共 ' + totalBatches + ' 批</div>' +
+        '</div>' +
+        '<div style="min-width:100px;text-align:right">' +
+          '<span style="font-size:.82rem;font-weight:600;color:' + statusColor + '">' + escapeHtml(statusLabel) + '</span>' +
+        '</div>' +
+        '<div class="pj-action"></div>';
+      var btn = document.createElement('button');
+      btn.className = 'btn btn-sm ' + ((p.startable||0) > 0 ? 'btn-primary' : 'btn-secondary');
+      btn.textContent = (p.startable||0) > 0 ? '进入审核 (' + p.startable + ')' : '查看进度';
+      btn.addEventListener('click', function() { goAuditWorkspace(p); });
+      card.querySelector('.pj-action').appendChild(btn);
+      box.appendChild(card);
+    });
+  }
+
+  function goAuditWorkspace(proj) {
+    window.location.href = 'audit-workspace.html?project_id=' + proj.project_id + '&name=' + encodeURIComponent(proj.project_name);
+  }
+
+  load();
+</script>
+</body>
+</html>

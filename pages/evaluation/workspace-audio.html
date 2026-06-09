@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>音频评测 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>.diff-row{padding:8px 12px;font-size:.85rem;line-height:1.6;border-bottom:1px solid var(--border)}.diff-row .ins{background:#D1FAE5;padding:0 2px}.diff-row .del{background:#FEE2E2;text-decoration:line-through;padding:0 2px}.diff-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px}</style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page" style="padding:0;display:flex;flex-direction:column;flex:1">
+    <div class="workspace-toolbar" style="padding:8px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <div class="flex items-center gap-8">
+        <a href="tasks.html" class="btn btn-sm btn-ghost">← 返回</a>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <span class="font-bold text-sm">Whisper-FT v2.0 语音评测</span>
+        <span class="badge badge-dark">自动评测</span>
+      </div>
+      <div class="flex items-center gap-8">
+        <span class="text-xs text-secondary">完成 1,000 / 1,000</span>
+        <span class="text-xs font-bold text-success">100%</span>
+      </div>
+    </div>
+    <div class="workspace-layout">
+      <div class="workspace-panel">
+        <div class="workspace-panel-header"><h4>评测样本</h4></div>
+        <div class="workspace-panel-body">
+          <div class="queue-item active"><span class="q-num">#001</span><span class="q-preview">test_audio_001.wav</span><span class="q-status done"></span></div>
+          <div class="queue-item"><span class="q-num">#002</span><span class="q-preview">test_audio_002.wav</span><span class="q-status done"></span></div>
+          <div class="queue-item"><span class="q-num">#003</span><span class="q-preview">test_audio_003.wav</span><span class="q-status done"></span></div>
+          <div class="queue-item"><span class="q-num">#004</span><span class="q-preview">test_audio_004.wav</span><span class="q-status done"></span></div>
+        </div>
+      </div>
+      <div class="workspace-canvas">
+        <div class="workspace-toolbar">
+          <span class="text-xs font-bold uppercase" style="letter-spacing:.1em;color:var(--text-secondary)">样本 #001</span>
+          <div style="width:1px;height:20px;background:var(--border)"></div>
+          <button class="toolbar-btn">← 上一条</button>
+          <button class="toolbar-btn">下一条 →</button>
+          <div style="width:1px;height:20px;background:var(--border)"></div>
+          <button class="toolbar-btn">▶ 播放</button>
+        </div>
+        <div class="workspace-main" style="flex-direction:column;align-items:stretch;padding:24px;gap:16px;overflow-y:auto">
+          <div style="border:1px solid var(--border)">
+            <div class="diff-row" style="background:var(--gray-50)">
+              <div class="diff-label" style="color:var(--success)">真实文本 (Reference)</div>
+              <div>您好，请问有什么可以帮助您的？</div>
+            </div>
+            <div class="diff-row">
+              <div class="diff-label" style="color:var(--info)">模型输出 (Hypothesis)</div>
+              <div>您好，请问有什么<span class="del">可以</span><span class="ins">可</span>帮助您的？</div>
+            </div>
+          </div>
+          <div style="border:1px solid var(--border)">
+            <div class="diff-row" style="background:var(--gray-50)">
+              <div class="diff-label" style="color:var(--success)">真实文本</div>
+              <div>你好，我想咨询一下关于退货的问题。</div>
+            </div>
+            <div class="diff-row">
+              <div class="diff-label" style="color:var(--info)">模型输出</div>
+              <div>你好，我想咨询一下关于退货的问题。</div>
+            </div>
+          </div>
+          <div style="border:1px solid var(--border)">
+            <div class="diff-row" style="background:var(--gray-50)">
+              <div class="diff-label" style="color:var(--success)">真实文本</div>
+              <div>好的，请问您的订单号是多少？</div>
+            </div>
+            <div class="diff-row">
+              <div class="diff-label" style="color:var(--info)">模型输出</div>
+              <div>好的，请问您的<span class="del">订单</span><span class="ins">单</span>号是多少？</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body" style="padding:16px">
+              <div class="grid grid-4 gap-16">
+                <div><div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">WER</div><div class="font-bold mt-4 text-success">3.2%</div></div>
+                <div><div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">CER</div><div class="font-bold mt-4 text-success">1.8%</div></div>
+                <div><div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">说话人准确率</div><div class="font-bold mt-4">96.5%</div></div>
+                <div><div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">MOS</div><div class="font-bold mt-4">4.2</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="workspace-panel" style="border-left:1px solid var(--border);border-right:none">
+        <div class="workspace-panel-header"><h4>累计指标</h4></div>
+        <div class="workspace-panel-body" style="padding:16px 20px">
+          <div style="font-size:.82rem;line-height:2.2">
+            <div class="flex justify-between"><span>WER (词错率)</span><span class="font-bold text-success">3.8%</span></div>
+            <div class="flex justify-between"><span>CER (字错率)</span><span class="font-bold text-success">2.1%</span></div>
+            <div class="flex justify-between"><span>说话人识别</span><span class="font-bold">95.2%</span></div>
+            <div class="flex justify-between"><span>MOS 分</span><span class="font-bold">4.1</span></div>
+          </div>
+          <div class="divider-line"></div>
+          <div class="flex justify-between"><span class="font-medium">综合评分</span><span class="font-bold text-success" style="font-size:1.1rem">91.5</span></div>
+          <div class="flex justify-between mt-8"><span class="font-medium">状态</span><span class="badge badge-green">通过</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+if (!Auth.requireAuth()) throw new Error('redirect');
+initAdminLayout('eval-tasks',[{label:'TagCast',href:'/'},{label:'模型评测',href:'/pages/evaluation/tasks.html'},{label:'音频评测'}]);
+  Auth.loadUser();</script>
+</body>
+</html>

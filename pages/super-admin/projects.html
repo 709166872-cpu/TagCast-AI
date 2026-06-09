@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>项目管理 — Super Admin — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+    <div class="page-header mb-32">
+      <div class="section-label" style="color:#7C3AED">项目管理</div>
+      <h1 class="page-title">全平台项目</h1>
+      <p class="page-desc">查看和管理所有团队的标注项目，支持强制归档和进度监控。</p>
+    </div>
+
+    <div class="filter-bar">
+      <div class="filter-group">
+        <span class="filter-label">状态</span>
+        <select class="filter-select" id="f-status">
+          <option value="">全部</option>
+          <option value="draft">草稿</option>
+          <option value="active">进行中</option>
+          <option value="paused">已暂停</option>
+          <option value="completed">已完成</option>
+          <option value="archived">已归档</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">类型</span>
+        <select class="filter-select" id="f-type">
+          <option value="">全部</option>
+          <option value="classification">分类</option>
+          <option value="detection">检测</option>
+          <option value="ner">命名实体</option>
+          <option value="qa">问答</option>
+          <option value="segmentation">分割</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="projects-table"><div class="skeleton skeleton-card" style="height:300px"></div></div>
+    <div id="projects-pagination"></div>
+  </div>
+</div>
+
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/super-admin.js?v=20260602a"></script>
+<script>
+(function() {
+  SuperAdmin.initLayout('sa-projects');
+  SuperAdmin.setPageTitle('项目管理');
+
+  var currentPage = 1, pageSize = 20;
+  var statusNames = { draft:'草稿', active:'进行中', paused:'已暂停', completed:'已完成', archived:'已归档' };
+  var statusClasses = { draft:'neutral', active:'success', paused:'warning', completed:'info', archived:'pending' };
+
+  async function load() {
+    var params = { skip: (currentPage - 1) * pageSize, limit: pageSize };
+    var st = document.getElementById('f-status').value;
+    var tp = document.getElementById('f-type').value;
+    if (st) params.status = st;
+    if (tp) params.project_type = tp;
+
+    try {
+      var qs = '?' + new URLSearchParams(params).toString();
+      var data = await SuperAdmin.apiGet('/projects' + qs);
+      renderTable(data);
+    } catch (e) { showToast('加载项目失败: ' + e.message, 'error'); }
+  }
+
+  function renderTable(data) {
+    var container = document.getElementById('projects-table');
+    if (!data.items.length) {
+      container.innerHTML = '<div class="empty-state"><h3>暂无项目</h3></div>';
+      return;
+    }
+
+    var html = '<table class="data-table"><thead><tr>' +
+      '<th>项目名称</th><th>类型</th><th>状态</th><th>进度</th><th>创建者</th><th>创建时间</th><th>操作</th></tr></thead><tbody>';
+
+    data.items.forEach(function(p) {
+      var pct = p.total_count > 0 ? Math.round(p.progress_count / p.total_count * 100) : 0;
+      html += '<tr>' +
+        '<td class="font-medium">' + escapeHtml(p.name) + '</td>' +
+        '<td><span class="badge badge-outline">' + p.project_type + '</span></td>' +
+        '<td><span class="status-dot ' + (statusClasses[p.status] || 'neutral') + '">' + (statusNames[p.status] || p.status) + '</span></td>' +
+        '<td class="col-progress"><div class="flex items-center gap-8"><div class="progress-bar" style="width:100px"><div class="progress-fill" style="width:' + pct + '%;background:var(--success)"></div></div><span class="text-xs font-bold">' + pct + '%</span></div></td>' +
+        '<td class="text-sm">' + escapeHtml(p.creator || '—') + '</td>' +
+        '<td class="text-sm text-secondary mono">' + (p.created_at ? new Date(p.created_at).toLocaleDateString('zh-CN') : '—') + '</td>' +
+        '<td class="col-actions">' +
+          (p.status !== 'archived' ? '<button onclick="archiveProject(' + p.id + ', \'' + escapeHtml(p.name) + '\')" class="btn btn-sm btn-ghost danger">归档</button>' : '<span class="text-xs text-secondary">已归档</span>') +
+        '</td></tr>';
+    });
+
+    html += '</tbody></table>';
+    container.innerHTML = html;
+
+    Pagination(document.getElementById('projects-pagination'), {
+      current: currentPage, totalPages: Math.ceil(data.total / pageSize),
+      totalItems: data.total, perPage: pageSize,
+      onPageChange: function(p) { currentPage = p; load(); },
+    });
+  }
+
+  window.archiveProject = function(id, name) {
+    SuperAdmin.confirmWithPassword('确认强制归档项目: ' + name, async function(pwd, reason) {
+      try {
+        await SuperAdmin.apiPost('/projects/' + id + '/force-archive', { confirm_password: pwd, reason: reason });
+        showToast('项目已归档', 'success');
+        load();
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+  };
+
+  document.getElementById('f-status').addEventListener('change', function() { currentPage = 1; load(); });
+  document.getElementById('f-type').addEventListener('change', function() { currentPage = 1; load(); });
+  load();
+})();
+</script>
+</body>
+</html>

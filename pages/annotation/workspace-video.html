@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>视频标注 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>.video-canvas{background:var(--gray-900);min-height:380px;display:flex;align-items:center;justify-content:center;position:relative;color:var(--gray-400)}.timeline-bar{background:var(--gray-100);border:1px solid var(--border);padding:8px 16px}.timeline-track{height:32px;background:var(--gray-200);position:relative;margin:8px 0}.timeline-track .segment{position:absolute;height:100%;top:0;cursor:pointer}.timeline-track .playhead{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--red);z-index:2}.frame-strip{display:flex;gap:2px;overflow-x:auto;padding:8px 0}.frame-thumb{width:60px;height:40px;background:var(--gray-200);border:2px solid transparent;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.6rem;color:var(--gray-500)}.frame-thumb.active{border-color:var(--red)}.anno-list-item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:.8rem}.color-dot{width:10px;height:10px;flex-shrink:0}</style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page" style="padding:0;display:flex;flex-direction:column;flex:1">
+    <div class="workspace-toolbar" style="padding:8px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <div class="flex items-center gap-8">
+        <a href="projects.html" class="btn btn-sm btn-ghost">← 返回</a>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <span class="font-bold text-sm">交通监控目标跟踪</span>
+        <span class="badge badge-yellow">目标检测</span>
+        <span class="mono text-xs text-secondary">PRJ-2026-007</span>
+      </div>
+      <div class="flex items-center gap-8">
+        <span class="text-xs text-secondary">360 / 1,200</span>
+        <div class="progress-bar" style="width:100px;height:4px"><div class="progress-fill" style="width:30%"></div></div>
+        <span class="text-xs font-bold">30%</span>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <button class="btn btn-sm btn-secondary">保存</button>
+        <button class="btn btn-sm btn-primary">提交审核</button>
+      </div>
+    </div>
+    <div class="workspace-layout">
+      <div class="workspace-panel">
+        <div class="workspace-panel-header"><h4>视频队列</h4><span class="text-xs text-secondary">840 剩余</span></div>
+        <div class="workspace-panel-body">
+          <div class="queue-item active"><span class="q-num">#0361</span><span class="q-preview">traffic_cam_0361.mp4 (0:30)</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#0362</span><span class="q-preview">traffic_cam_0362.mp4 (0:45)</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#0363</span><span class="q-preview">traffic_cam_0363.mp4 (1:00)</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#0364</span><span class="q-preview">traffic_cam_0364.mp4 (0:28)</span><span class="q-status flagged"></span></div>
+        </div>
+      </div>
+      <div class="workspace-canvas">
+        <div class="workspace-toolbar">
+          <button class="toolbar-btn active">□ 矩形框</button>
+          <button class="toolbar-btn">◇ 多边形</button>
+          <div class="toolbar-divider"></div>
+          <button class="toolbar-btn">🔗 跨帧关联</button>
+          <button class="toolbar-btn">📐 轨迹插值</button>
+          <div class="toolbar-divider"></div>
+          <button class="toolbar-btn">◀ 上一帧</button>
+          <button class="toolbar-btn">▶ 下一帧</button>
+        </div>
+        <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+          <div class="video-canvas" style="flex:1">
+            <div style="text-align:center">
+              <div style="font-size:3rem;margin-bottom:8px">🎬</div>
+              <div>视频帧 #142 / 900</div>
+              <div style="font-size:.75rem;margin-top:4px">00:04.73 / 00:30.00</div>
+            </div>
+          </div>
+          <div class="timeline-bar">
+            <div class="flex items-center gap-12 mb-4">
+              <button style="padding:4px 8px;font-size:.75rem;border:1px solid var(--border);cursor:pointer;background:var(--white)">▶</button>
+              <span class="mono text-xs">00:04.73 / 00:30.00 · 帧 142/900 · 30fps</span>
+              <div style="flex:1"></div>
+              <span class="text-xs text-secondary">关键帧: 5 个</span>
+            </div>
+            <div class="timeline-track">
+              <div class="segment" style="left:0;width:15%;background:rgba(230,0,18,.2)"></div>
+              <div class="segment" style="left:20%;width:25%;background:rgba(37,99,235,.2)"></div>
+              <div class="segment" style="left:50%;width:35%;background:rgba(230,0,18,.2)"></div>
+              <div class="playhead" style="left:15.8%"></div>
+            </div>
+            <div class="frame-strip">
+              <div class="frame-thumb">F1</div><div class="frame-thumb">F30</div><div class="frame-thumb">F60</div>
+              <div class="frame-thumb">F90</div><div class="frame-thumb">F120</div><div class="frame-thumb active">F142</div>
+              <div class="frame-thumb">F180</div><div class="frame-thumb">F210</div><div class="frame-thumb">F240</div>
+              <div class="frame-thumb">F270</div><div class="frame-thumb">F300</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="workspace-panel" style="border-left:1px solid var(--border);border-right:none">
+        <div class="workspace-panel-header"><h4>当前帧对象</h4><span class="text-xs text-secondary">帧 #142</span></div>
+        <div class="workspace-panel-body" style="padding:16px 20px">
+          <div class="anno-list-item"><div class="color-dot" style="background:#E60012"></div><span class="font-medium flex-1">轿车 ID-01</span><span class="mono text-xs">帧 1→420</span></div>
+          <div class="anno-list-item"><div class="color-dot" style="background:#2563EB"></div><span class="font-medium flex-1">货车 ID-02</span><span class="mono text-xs">帧 60→350</span></div>
+          <div class="anno-list-item"><div class="color-dot" style="background:#16A34A"></div><span class="font-medium flex-1">行人 ID-03</span><span class="mono text-xs">帧 100→280</span></div>
+          <div class="anno-list-item"><div class="color-dot" style="background:#F59E0B"></div><span class="font-medium flex-1">自行车 ID-04</span><span class="mono text-xs">帧 130→210</span></div>
+          <div class="divider-line"></div>
+          <div class="ai-panel">
+            <div class="ai-title">AI 跟踪建议</div>
+            <div class="ai-suggestion">检测到 4 个运动目标。ID-01 轨迹在帧 200 处可能被遮挡，建议手动校正。</div>
+            <div class="ai-actions"><button class="ai-btn accept">采纳</button><button class="ai-btn">忽略</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+if (!Auth.requireAuth()) throw new Error('redirect');
+initAdminLayout('annotation-projects',[{label:'TagCast',href:'/'},{label:'标注项目',href:'/pages/annotation/projects.html'},{label:'视频标注'}]);
+  Auth.loadUser();</script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工作台 — TagCast</title>
+  <link rel="stylesheet" href="../assets/css/style.css?v=20260602a">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <!-- Page Header -->
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">概览</div>
+        <h1 class="page-title">工作台</h1>
+        <p class="page-desc">平台运行概览与待办事项。查看各模块进度、近期活动与关键指标。</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-secondary" href="data/create.html">创建数据集</a>
+        <a class="btn btn-primary" href="annotation/projects.html">新建标注项目</a>
+      </div>
+    </div>
+
+    <!-- Stat Cards -->
+    <div class="stat-grid mb-32" id="stat-cards">
+      <div class="stat-card accent">
+        <div class="stat-label">进行中的项目</div>
+        <div class="stat-value" id="s-projects">—</div>
+        <div class="stat-sub">标注项目</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">总任务数</div>
+        <div class="stat-value" id="s-tasks">—</div>
+        <div class="stat-sub">标注任务</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">已完成任务</div>
+        <div class="stat-value" id="s-completed">—</div>
+        <div class="stat-sub" id="s-rate">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">数据集总数</div>
+        <div class="stat-value" id="s-datasets">—</div>
+        <div class="stat-sub">全平台</div>
+      </div>
+    </div>
+
+    <!-- Two Column Layout -->
+    <div class="grid grid-2 gap-24">
+
+      <!-- Left: Recent Datasets -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">最近数据集</h3>
+          <a class="link-arrow text-sm" href="data/list.html">查看全部</a>
+        </div>
+        <div class="card-body p-0">
+          <div class="timeline px-24" id="recent-datasets">
+            <div class="empty-state" style="padding:40px 0">
+              <div class="empty-title">加载中...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Recent Projects -->
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">最近标注项目</h3>
+          <a class="link-arrow text-sm" href="annotation/projects.html">查看全部</a>
+        </div>
+        <div class="card-body p-0">
+          <div class="timeline px-24" id="recent-projects">
+            <div class="empty-state" style="padding:40px 0">
+              <div class="empty-title">加载中...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Module Progress -->
+    <div class="mt-32">
+      <h3 class="section-heading-sm">各模块概览</h3>
+      <div class="grid grid-3 gap-24" id="module-overview">
+        <a class="card no-underline" href="data/list.html">
+          <div class="card-body">
+            <div class="module-label">数据管理</div>
+            <div class="module-value" id="m-datasets">—</div>
+            <div class="text-sm text-secondary">数据集</div>
+          </div>
+        </a>
+        <a class="card no-underline" href="annotation/projects.html">
+          <div class="card-body">
+            <div class="module-label">数据标注</div>
+            <div class="module-value" id="m-projects">—</div>
+            <div class="text-sm text-secondary">标注项目</div>
+          </div>
+        </a>
+        <a class="card no-underline" href="evaluation/tasks.html">
+          <div class="card-body">
+            <div class="module-label">模型评测</div>
+            <div class="module-value" id="m-users">—</div>
+            <div class="text-sm text-secondary">团队成员</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../assets/js/app.js?v=20260604b"></script>
+<script src="../assets/js/api.js?v=20260605a"></script>
+<script src="../assets/js/auth.js?v=20260604b"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+
+  initAdminLayout('dashboard', [
+    { label: 'TagCast', href: '/' },
+    { label: '工作台' }
+  ]);
+
+  Auth.loadUser();
+
+  (async function() {
+    try {
+      var stats = await api.system.dashboard();
+      var ov = stats.overview;
+
+      document.getElementById('s-projects').textContent = ov.total_projects;
+      document.getElementById('s-tasks').textContent = ov.total_tasks;
+      document.getElementById('s-completed').textContent = ov.completed_tasks;
+      document.getElementById('s-rate').textContent = '完成率 ' + ov.completion_rate.toFixed(1) + '%';
+      document.getElementById('s-datasets').textContent = ov.total_datasets;
+
+      document.getElementById('m-datasets').textContent = ov.total_datasets;
+      document.getElementById('m-projects').textContent = ov.total_projects;
+      document.getElementById('m-users').textContent = ov.total_users;
+
+      var dsContainer = document.getElementById('recent-datasets');
+      dsContainer.innerHTML = '';
+      if (stats.recent_datasets && stats.recent_datasets.length > 0) {
+        var typeMap = { text:'文本', image:'图像', audio:'音频', video:'视频', '3d':'3D' };
+        stats.recent_datasets.forEach(function(d) {
+          var date = d.created_at ? new Date(d.created_at).toLocaleDateString('zh-CN') : '';
+          var item = document.createElement('div'); item.className = 'timeline-item';
+          var dot = document.createElement('div'); dot.className = 'timeline-dot blue';
+          var content = document.createElement('div'); content.className = 'timeline-content';
+          var title = document.createElement('div'); title.className = 'timeline-title';
+          var link = document.createElement('a'); link.href = 'data/detail.html?id=' + encodeURIComponent(d.id); link.textContent = d.name;
+          title.appendChild(link);
+          var desc = document.createElement('div'); desc.className = 'timeline-desc'; desc.textContent = typeMap[d.type] || d.type;
+          content.appendChild(title); content.appendChild(desc);
+          var time = document.createElement('div'); time.className = 'timeline-time'; time.textContent = date;
+          item.appendChild(dot); item.appendChild(content); item.appendChild(time);
+          dsContainer.appendChild(item);
+        });
+      } else {
+        dsContainer.innerHTML = '<div class="empty-state" style="padding:40px 0"><div class="empty-title">暂无数据集</div><div class="empty-desc">点击"创建数据集"开始</div></div>';
+      }
+
+      var pjContainer = document.getElementById('recent-projects');
+      pjContainer.innerHTML = '';
+      if (stats.recent_projects && stats.recent_projects.length > 0) {
+        stats.recent_projects.forEach(function(p) {
+          var date = p.created_at ? new Date(p.created_at).toLocaleDateString('zh-CN') : '';
+          var item = document.createElement('div'); item.className = 'timeline-item';
+          var dot = document.createElement('div'); dot.className = 'timeline-dot green';
+          var content = document.createElement('div'); content.className = 'timeline-content';
+          var title = document.createElement('div'); title.className = 'timeline-title'; title.textContent = p.name;
+          var desc = document.createElement('div'); desc.className = 'timeline-desc'; desc.textContent = '进度: ' + p.progress + ' · ' + p.type;
+          content.appendChild(title); content.appendChild(desc);
+          var time = document.createElement('div'); time.className = 'timeline-time'; time.textContent = date;
+          item.appendChild(dot); item.appendChild(content); item.appendChild(time);
+          pjContainer.appendChild(item);
+        });
+      } else {
+        pjContainer.innerHTML = '<div class="empty-state" style="padding:40px 0"><div class="empty-title">暂无标注项目</div><div class="empty-desc">点击"新建标注项目"开始</div></div>';
+      }
+
+    } catch (err) {
+      showToast('加载数据失败: ' + err.message, 'error');
+    }
+  })();
+</script>
+</body>
+</html>

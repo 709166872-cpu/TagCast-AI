@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>用户管理 — Super Admin — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label" style="color:#7C3AED">用户管理</div>
+        <h1 class="page-title">全平台用户</h1>
+        <p class="page-desc">管理所有用户账户，包括角色变更、状态控制和密码重置。</p>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filter-bar">
+      <div class="filter-group">
+        <span class="filter-label">角色</span>
+        <select class="filter-select" id="f-role">
+          <option value="">全部</option>
+          <option value="admin">管理员</option>
+          <option value="project_manager">项目经理</option>
+          <option value="algorithm_engineer">算法工程师</option>
+          <option value="annotator">标注员</option>
+          <option value="reviewer">审核员</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">状态</span>
+        <select class="filter-select" id="f-status">
+          <option value="">全部</option>
+          <option value="active">正常</option>
+          <option value="inactive">已禁用</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <span class="filter-label">搜索</span>
+        <input type="text" class="form-input" id="f-search" placeholder="用户名或邮箱..." style="width:200px;padding:6px 10px;font-size:.8rem">
+      </div>
+    </div>
+
+    <!-- Users table -->
+    <div id="users-table">
+      <div class="skeleton skeleton-card" style="height:300px"></div>
+    </div>
+
+    <div id="users-pagination"></div>
+
+  </div>
+</div>
+
+<!-- User detail modal -->
+<div class="modal-overlay" id="user-detail-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <h3 id="ud-title">用户详情</h3>
+      <div class="modal-close" role="button" tabindex="0">×</div>
+    </div>
+    <div class="modal-body" id="ud-body">
+      <div class="skeleton skeleton-card"></div>
+    </div>
+    <div class="modal-footer" id="ud-footer"></div>
+  </div>
+</div>
+
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/super-admin.js?v=20260602a"></script>
+<script>
+(function() {
+  SuperAdmin.initLayout('sa-users');
+  SuperAdmin.setPageTitle('用户管理');
+
+  var roleNames = { super_admin:'超级管理员', admin:'管理员', algorithm_engineer:'算法工程师', annotator:'标注员', reviewer:'审核员', project_manager:'项目经理' };
+  var currentPage = 1;
+  var pageSize = 20;
+
+  async function loadUsers() {
+    var params = { skip: (currentPage - 1) * pageSize, limit: pageSize };
+    var role = document.getElementById('f-role').value;
+    var st = document.getElementById('f-status').value;
+    var search = document.getElementById('f-search').value.trim();
+    if (role) params.role = role;
+    if (st) params.status = st;
+    if (search) params.search = search;
+
+    try {
+      var qs = '?' + new URLSearchParams(params).toString();
+      var data = await SuperAdmin.apiGet('/users' + qs);
+      renderTable(data);
+    } catch (e) {
+      showToast('加载用户失败: ' + e.message, 'error');
+    }
+  }
+
+  function renderTable(data) {
+    var container = document.getElementById('users-table');
+    if (data.items.length === 0) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-icon">👤</div><h3>暂无用户</h3></div>';
+      return;
+    }
+
+    var html = '<table class="data-table"><thead><tr>' +
+      '<th>用户名</th><th>邮箱</th><th>角色</th><th>状态</th><th>最后登录</th><th>操作</th></tr></thead><tbody>';
+
+    data.items.forEach(function(u) {
+      var statusClass = u.status === 'active' ? 'success' : 'danger';
+      var statusText = u.status === 'active' ? '正常' : '已禁用';
+      var lastLogin = u.last_login_at ? new Date(u.last_login_at).toLocaleString('zh-CN') : '从未';
+      var isSuperAdmin = u.role === 'super_admin';
+
+      html += '<tr>' +
+        '<td><div class="table-meta"><div class="avatar">' + (u.username || '').substring(0,2).toUpperCase() + '</div>' +
+        '<div class="meta-text"><div class="font-medium">' + escapeHtml(u.username) + '</div></div></div></td>' +
+        '<td class="text-sm">' + escapeHtml(u.email) + '</td>' +
+        '<td><span class="badge ' + (isSuperAdmin ? 'badge-dark' : 'badge-gray') + '">' + (roleNames[u.role] || u.role) + '</span></td>' +
+        '<td><span class="status-dot ' + statusClass + '">' + statusText + '</span></td>' +
+        '<td class="text-sm text-secondary">' + lastLogin + '</td>' +
+        '<td class="col-actions">' +
+          '<button onclick="viewUser(' + u.id + ')" class="btn btn-sm btn-ghost">详情</button>' +
+          (isSuperAdmin ? '' :
+            '<button onclick="changeRole(' + u.id + ', \'' + escapeHtml(u.username) + '\', \'' + u.role + '\')" class="btn btn-sm btn-ghost">角色</button>' +
+            '<button onclick="toggleStatus(' + u.id + ', \'' + escapeHtml(u.username) + '\', \'' + u.status + '\')" class="btn btn-sm btn-ghost ' + (u.status === 'active' ? 'danger' : '') + '">' +
+              (u.status === 'active' ? '禁用' : '启用') + '</button>'
+          ) +
+        '</td></tr>';
+    });
+
+    html += '</tbody></table>';
+    container.innerHTML = html;
+
+    Pagination(document.getElementById('users-pagination'), {
+      current: currentPage,
+      totalPages: Math.ceil(data.total / pageSize),
+      totalItems: data.total,
+      perPage: pageSize,
+      onPageChange: function(p) { currentPage = p; loadUsers(); },
+    });
+  }
+
+  window.viewUser = async function(id) {
+    try {
+      var u = await SuperAdmin.apiGet('/users/' + id);
+      document.getElementById('ud-title').textContent = u.username + ' — 用户详情';
+      var html = '<div class="grid grid-2 gap-16 mb-24">' +
+        '<div><div class="form-label">用户名</div><div class="font-bold">' + escapeHtml(u.username) + '</div></div>' +
+        '<div><div class="form-label">邮箱</div><div>' + escapeHtml(u.email) + '</div></div>' +
+        '<div><div class="form-label">角色</div><div>' + (roleNames[u.role] || u.role) + '</div></div>' +
+        '<div><div class="form-label">状态</div><div>' + (u.status === 'active' ? '正常' : '已禁用') + '</div></div>' +
+        '<div><div class="form-label">注册时间</div><div class="mono text-sm">' + (u.created_at ? new Date(u.created_at).toLocaleString('zh-CN') : '—') + '</div></div>' +
+        '<div><div class="form-label">最后登录</div><div class="mono text-sm">' + (u.last_login_at ? new Date(u.last_login_at).toLocaleString('zh-CN') : '从未') + '</div></div>' +
+        '</div>' +
+        '<div class="divider-line"></div>' +
+        '<div class="grid grid-3 gap-16 mb-24">' +
+          '<div class="text-center"><div class="stat-value" style="font-size:1.5rem">' + u.stats.datasets + '</div><div class="text-sm text-secondary">数据集</div></div>' +
+          '<div class="text-center"><div class="stat-value" style="font-size:1.5rem">' + u.stats.total_tasks + '</div><div class="text-sm text-secondary">标注任务</div></div>' +
+          '<div class="text-center"><div class="stat-value" style="font-size:1.5rem">' + u.stats.completed_tasks + '</div><div class="text-sm text-secondary">已完成</div></div>' +
+        '</div>';
+
+      if (u.recent_operations && u.recent_operations.length > 0) {
+        html += '<div class="divider-line"></div><h4 class="mb-12">最近操作</h4><div class="timeline">';
+        u.recent_operations.slice(0, 10).forEach(function(op) {
+          html += '<div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content">' +
+            '<div class="timeline-title">' + op.action + ' — ' + (op.resource_type || '') + '</div>' +
+            '<div class="timeline-desc">IP: ' + (op.ip_address || '—') + '</div></div>' +
+            '<div class="timeline-time">' + (op.created_at ? new Date(op.created_at).toLocaleString('zh-CN') : '') + '</div></div>';
+        });
+        html += '</div>';
+      }
+
+      document.getElementById('ud-body').innerHTML = html;
+
+      var footerHtml = '';
+      if (u.role !== 'super_admin') {
+        footerHtml = '<button class="btn btn-secondary" onclick="resetPwd(' + u.id + ', \'' + escapeHtml(u.username) + '\')">重置密码</button>';
+      }
+      footerHtml += '<button class="btn btn-secondary" onclick="closeModal(\'user-detail-modal\')">关闭</button>';
+      document.getElementById('ud-footer').innerHTML = footerHtml;
+
+      openModal('user-detail-modal');
+    } catch (e) {
+      showToast('加载用户详情失败: ' + e.message, 'error');
+    }
+  };
+
+  window.changeRole = function(id, username, currentRole) {
+    var roles = ['admin', 'project_manager', 'algorithm_engineer', 'annotator', 'reviewer'];
+    var roleSel = roles.filter(function(r) { return r !== currentRole; });
+    var msg = '将用户 ' + username + ' 的角色从 ' + (roleNames[currentRole] || currentRole) + ' 更改为：';
+
+    // Build a simple select
+    var newRole = prompt(msg + '\n\n可选: ' + roleSel.map(function(r) { return roleNames[r]; }).join(', ') + '\n\n请输入英文角色名:');
+    if (!newRole || roles.indexOf(newRole) < 0) return;
+
+    SuperAdmin.confirmWithPassword('确认将 ' + username + ' 的角色改为 ' + (roleNames[newRole] || newRole), async function(pwd, reason) {
+      try {
+        await SuperAdmin.apiPost('/users/' + id + '/change-role', { role: newRole, confirm_password: pwd, reason: reason });
+        showToast('角色修改成功', 'success');
+        loadUsers();
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+  };
+
+  window.toggleStatus = function(id, username, currentStatus) {
+    var newStatus = currentStatus === 'active' ? 'inactive' : 'active';
+    var action = currentStatus === 'active' ? '禁用' : '启用';
+    SuperAdmin.confirmWithPassword('确认' + action + '用户: ' + username, async function(pwd, reason) {
+      try {
+        await SuperAdmin.apiPost('/users/' + id + '/change-status', { user_status: newStatus, confirm_password: pwd, reason: reason });
+        showToast(action + '成功', 'success');
+        loadUsers();
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+  };
+
+  window.resetPwd = function(id, username) {
+    var newPwd = prompt('为用户 ' + username + ' 设置新密码（至少8位，含大小写和特殊字符）:');
+    if (!newPwd) return;
+    SuperAdmin.confirmWithPassword('确认重置 ' + username + ' 的密码', async function(pwd, reason) {
+      try {
+        await SuperAdmin.apiPost('/users/' + id + '/reset-password', { new_password: newPwd, confirm_password: pwd, reason: reason });
+        showToast('密码已重置', 'success');
+        closeModal('user-detail-modal');
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+  };
+
+  // Filters
+  document.getElementById('f-role').addEventListener('change', function() { currentPage = 1; loadUsers(); });
+  document.getElementById('f-status').addEventListener('change', function() { currentPage = 1; loadUsers(); });
+  var searchTimer;
+  document.getElementById('f-search').addEventListener('input', function() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function() { currentPage = 1; loadUsers(); }, 300);
+  });
+
+  loadUsers();
+})();
+</script>
+</body>
+</html>

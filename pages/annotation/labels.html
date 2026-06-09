@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>标签库 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260603a">
+  <style>
+    .lbl-swatches{display:flex;gap:4px;flex-wrap:wrap;margin:12px 0}
+    .lbl-swatch{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;font-size:.74rem;font-weight:600;color:#fff;border-radius:2px}
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">数据标注 · 标签库</div>
+        <h1 class="page-title">标签库</h1>
+        <p class="page-desc">维护可复用的标签集。创建标注任务时「标签来源」可直接选用。</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-primary" href="label-set-edit.html">+ 创建标签集</a>
+      </div>
+    </div>
+
+    <div class="grid grid-3 gap-24" id="lbl-grid">
+      <div class="text-secondary text-sm">加载中...</div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/annotation-config.js?v=20260604a"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('annotation-labels', [
+    { label: 'TagCast', href: '/' },
+    { label: '数据标注', href: '/pages/annotation/projects.html' },
+    { label: '标签库' }
+  ]);
+  Auth.loadUser();
+
+  function modalityLabel(m) { return m ? ANNO.modalityMeta(m).label : '通用'; }
+
+  async function load() {
+    var grid = document.getElementById('lbl-grid');
+    try {
+      var sets = await api.labels.list({ limit: 200 });
+      if (!sets.length) {
+        grid.innerHTML = '<div class="empty-state" style="padding:40px 0;grid-column:1/-1"><div class="empty-icon">🏷️</div><div class="empty-title">暂无标签集</div><div class="empty-desc">点击右上角创建第一个标签集</div></div>';
+        return;
+      }
+      grid.innerHTML = '';
+      sets.forEach(function (s) {
+        var card = document.createElement('div');
+        card.className = 'card';
+        var swatches = (s.labels || []).slice(0, 12).map(function (l) {
+          return '<span class="lbl-swatch" style="background:' + escapeHtml(l.color || '#666') + '">' + escapeHtml(l.name || '') + '</span>';
+        }).join('');
+        card.innerHTML =
+          '<div class="card-body">' +
+            '<div class="flex justify-between items-start mb-12">' +
+              '<span class="badge badge-blue">' + escapeHtml(modalityLabel(s.modality)) + '</span>' +
+              '<span class="text-xs text-secondary mono">LS-' + s.id + '</span>' +
+            '</div>' +
+            '<h3 class="card-title mb-4">' + escapeHtml(s.name) + '</h3>' +
+            '<p class="text-sm text-secondary mb-4">' + escapeHtml(s.description || '—') + '</p>' +
+            '<div class="lbl-swatches">' + (swatches || '<span class="text-xs text-secondary">（空）</span>') + '</div>' +
+            '<div class="flex justify-between items-center border-top pt-12">' +
+              '<span class="text-xs text-secondary">' + (s.labels || []).length + ' 个标签</span>' +
+              '<div class="flex gap-8">' +
+                '<a class="btn btn-sm btn-ghost" href="label-set-edit.html?id=' + s.id + '">编辑</a>' +
+                '<button class="btn btn-sm btn-ghost danger" data-id="' + s.id + '" data-name="' + escapeHtml(s.name) + '">删除</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        card.querySelector('.danger').addEventListener('click', function () {
+          var id = this.dataset.id, name = this.dataset.name;
+          confirmAction('确定删除标签集「' + name + '」吗？', async function () {
+            try { await api.labels.delete(id); showToast('已删除', 'success'); load(); }
+            catch (e) { showToast('删除失败: ' + e.message, 'error'); }
+          });
+        });
+        grid.appendChild(card);
+      });
+    } catch (e) {
+      grid.innerHTML = '<div class="text-sm text-red">加载失败: ' + escapeHtml(e.message) + '</div>';
+    }
+  }
+  load();
+</script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>标注项目 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260603d">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">数据标注</div>
+        <h1 class="page-title">标注项目</h1>
+        <p class="page-desc">管理所有标注项目。AI 辅助预标注 + 多人协作 + 三级质量审核。</p>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-primary" href="create.html">+ 新建项目</a>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid mb-32">
+      <div class="stat-card accent">
+        <div class="stat-label">项目总数</div>
+        <div class="stat-value" id="s-total">—</div>
+        <div class="stat-sub">标注项目</div>
+      </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="flex justify-between items-center mb-24">
+      <div class="filter-tabs" data-tabs>
+        <div class="filter-tab active" data-status="">全部</div>
+        <div class="filter-tab" data-status="active">进行中</div>
+        <div class="filter-tab" data-status="completed">已完成</div>
+        <div class="filter-tab" data-status="draft">草稿</div>
+      </div>
+    </div>
+
+    <!-- Batch actions bar -->
+    <div id="batch-bar" class="ws-batch-bar" style="display:none;margin-bottom:12px">
+      <span class="text-sm">已选 <b id="batch-count">0</b> 个项目</span>
+      <button class="btn btn-sm btn-danger" id="btn-batch-delete">批量删除</button>
+    </div>
+
+    <!-- Table -->
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="col-checkbox"><input type="checkbox" class="row-checkbox"></th>
+          <th>项目名称</th>
+          <th>类型</th>
+          <th>进度</th>
+          <th>状态</th>
+          <th>创建时间</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="pj-tbody">
+        <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text-secondary)">加载中...</td></tr>
+      </tbody>
+    </table>
+
+    <div id="pj-pagination"></div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/annotation-config.js?v=20260604a"></script>
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+
+  initAdminLayout('annotation-projects', [
+    { label: 'TagCast', href: '/' },
+    { label: '数据标注' }
+  ]);
+  Auth.loadUser();
+
+  var currentStatus = '';
+  var statusMap = { draft:'草稿', active:'进行中', completed:'已完成', paused:'已暂停', archived:'已归档' };
+  var statusDot = { draft:'pending', active:'warning', completed:'success', paused:'neutral', archived:'neutral' };
+
+  // 三级流程阶段 → 进度列显示（标注/质检/审核各自的进度与配色）
+  var STAGE_META = {
+    annotation: { label: '标注进度', tag: '标注中', color: '#3b82f6' },
+    qc:         { label: '质检进度', tag: '质检中', color: '#f59e0b' },
+    audit:      { label: '审核进度', tag: '审核中', color: '#8b5cf6' },
+    done:       { label: '审核进度', tag: '已完成', color: 'var(--success)' },
+    empty:      { label: '未分配',   tag: '未分配', color: 'var(--text-secondary)' }
+  };
+  function stageProgress(p) {
+    // Prefer backend-computed stage; fall back to raw progress_count for legacy rows.
+    var stage = p.pipeline_stage || (p.total_count > 0 ? 'audit' : 'empty');
+    var done = (p.stage_done != null) ? p.stage_done : (p.progress_count || 0);
+    var total = (p.stage_total != null) ? p.stage_total : (p.total_count || 0);
+    var meta = STAGE_META[stage] || STAGE_META.empty;
+    var pct = total > 0 ? Math.round(done / total * 100) : 0;
+    return { meta: meta, done: done, total: total, pct: pct };
+  }
+
+  function workspaceHref(project) {
+    return 'workspace.html?project_id=' + project.id;
+  }
+  // Resolve a project's modality+method (new taxonomy), mapping legacy types for old rows.
+  var LEGACY = { qa:['text','handwrite'], ner:['text','label'], classification:['text','label'], detection:['image','bbox2d'], segmentation:['image','bbox2d'], transcription:['audio','handwrite'], vqa:['image','handwrite'], tracking:['video','frame'] };
+  function resolveMM(p) {
+    if (p.modality && p.annotation_method) return [p.modality, p.annotation_method];
+    return LEGACY[p.project_type] || ['text','handwrite'];
+  }
+
+  async function loadProjects() {
+    var params = {};
+    if (currentStatus) params.status = currentStatus;
+
+    try {
+      var projects = await api.annotation.projects.list(params);
+      document.getElementById('s-total').textContent = projects.length;
+
+      var tbody = document.getElementById('pj-tbody');
+      if (projects.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state" style="padding:40px 0"><div class="empty-icon">📂</div><div class="empty-title">暂无标注项目</div><div class="empty-desc">点击上方按钮创建第一个标注项目</div></div></td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = '';
+      projects.forEach(function(p) {
+        var mm = resolveMM(p);
+        var sp = stageProgress(p);
+        var date = formatDate(p.created_at);
+        var tr = document.createElement('tr');
+
+        var tdCb = document.createElement('td');
+        var cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'row-checkbox'; cb.dataset.id = p.id;
+        tdCb.appendChild(cb);
+
+        var tdName = document.createElement('td');
+        var nameLink = document.createElement('a'); nameLink.href = 'project-detail.html?id=' + p.id; nameLink.className = 'font-semibold'; nameLink.textContent = p.name;
+        var idDiv = document.createElement('div'); idDiv.className = 'text-xs text-secondary mono'; idDiv.textContent = 'ID: ' + p.id;
+        tdName.appendChild(nameLink); tdName.appendChild(idDiv);
+
+        var tdType = document.createElement('td');
+        var mBadge = document.createElement('span'); mBadge.className = 'badge badge-dark'; mBadge.textContent = ANNO.modalityMeta(mm[0]).label;
+        var methodMeta = ANNO.meta(mm[1]);
+        var meBadge = document.createElement('span'); meBadge.className = 'badge ' + (methodMeta.badge || 'badge-blue'); meBadge.style.marginLeft = '4px'; meBadge.textContent = methodMeta.label;
+        tdType.appendChild(mBadge); tdType.appendChild(meBadge);
+
+        var tdProgress = document.createElement('td'); tdProgress.className = 'col-progress';
+        tdProgress.innerHTML =
+          '<div class="flex justify-between items-center text-xs mb-4">' +
+            '<span style="display:inline-flex;align-items:center;gap:5px">' +
+              '<span style="width:7px;height:7px;border-radius:50%;background:' + sp.meta.color + '"></span>' +
+              '<span style="color:var(--text-secondary)">' + escapeHtml(sp.meta.label) + '</span>' +
+              '<span class="mono">' + escapeHtml(sp.done + '/' + sp.total) + '</span>' +
+            '</span>' +
+            '<span class="font-bold">' + escapeHtml(sp.pct + '%') + '</span>' +
+          '</div>' +
+          '<div class="progress-bar"><div class="progress-fill" style="width:' + Math.min(sp.pct, 100) + '%;background:' + sp.meta.color + '"></div></div>';
+
+        var tdStatus = document.createElement('td');
+        var statusSpan = document.createElement('span'); statusSpan.className = 'status-dot ' + (statusDot[p.status] || 'pending'); statusSpan.textContent = statusMap[p.status] || p.status;
+        tdStatus.appendChild(statusSpan);
+
+        var tdDate = document.createElement('td'); tdDate.className = 'mono text-sm'; tdDate.textContent = date;
+
+        var tdActions = document.createElement('td'); tdActions.className = 'col-actions';
+        if (p.pipeline_stage === 'done') {
+          // 审核通过的项目：详情（可视化成果）+ 导出（选择格式）
+          var resultLink = document.createElement('a'); resultLink.href = 'task-detail.html?id=' + p.id; resultLink.textContent = '详情';
+          var exportLink = document.createElement('a'); exportLink.href = 'export.html?id=' + p.id; exportLink.textContent = '导出'; exportLink.style.color = 'var(--success)';
+          tdActions.appendChild(resultLink); tdActions.appendChild(exportLink);
+        } else {
+          var detailLink = document.createElement('a'); detailLink.href = 'project-detail.html?id=' + p.id; detailLink.textContent = '详情/分配';
+          var delBtn = document.createElement('button'); delBtn.className = 'danger'; delBtn.textContent = '删除';
+          delBtn.addEventListener('click', (function(id, name) { return function() { deleteProject(id, name); }; })(p.id, p.name));
+          tdActions.appendChild(detailLink); tdActions.appendChild(delBtn);
+        }
+
+        tr.appendChild(tdCb); tr.appendChild(tdName); tr.appendChild(tdType); tr.appendChild(tdProgress); tr.appendChild(tdStatus); tr.appendChild(tdDate); tr.appendChild(tdActions);
+        tbody.appendChild(tr);
+      });
+
+      batch.rewire();
+
+    } catch (err) {
+      showToast('加载项目失败: ' + err.message, 'error');
+    }
+  }
+
+  var batch = TableBatch({
+    table: document.querySelector('.data-table'),
+    bar: document.getElementById('batch-bar'),
+    countEl: document.getElementById('batch-count')
+  });
+
+  document.getElementById('btn-batch-delete').addEventListener('click', function() {
+    var ids = batch.selectedIds();
+    if (!ids.length) return;
+    confirmAction('确定批量删除选中的 ' + ids.length + ' 个项目吗？此操作不可撤销。', async function() {
+      var ok = 0, fail = 0;
+      for (var i = 0; i < ids.length; i++) {
+        try { await api.annotation.projects.delete(ids[i]); ok++; } catch (e) { fail++; }
+      }
+      showToast('已删除 ' + ok + ' 个项目' + (fail ? '，' + fail + ' 个失败' : ''), fail ? 'error' : 'success');
+      loadProjects();
+    });
+  });
+
+  function deleteProject(id, name) {
+    confirmAction('确定要删除项目「' + name + '」吗？', async function() {
+      try {
+        await api.annotation.projects.delete(id);
+        showToast('项目已删除', 'success');
+        loadProjects();
+      } catch (err) {
+        showToast('删除失败: ' + err.message, 'error');
+      }
+    });
+  }
+
+  document.querySelectorAll('.filter-tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.filter-tab').forEach(function(t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      currentStatus = tab.dataset.status || '';
+      loadProjects();
+    });
+  });
+
+  loadProjects();
+</script>
+</body>
+</html>

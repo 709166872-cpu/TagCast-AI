@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>图片分类标注 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>.label-tag{display:inline-flex;align-items:center;gap:4px;padding:6px 14px;font-size:.8rem;font-weight:600;border:1px solid var(--border);cursor:pointer;margin:4px;transition:all var(--transition)}.label-tag:hover{border-color:var(--gray-400)}.label-tag.selected{background:var(--red);color:var(--white);border-color:var(--red)}.label-tag .key{font-family:var(--font-mono);font-size:.65rem;padding:1px 4px;background:rgba(0,0,0,.08);margin-left:4px}.label-tag.selected .key{background:rgba(255,255,255,.25)}.img-canvas{background:var(--gray-100);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;min-height:400px;font-size:.85rem;color:var(--text-secondary);position:relative}.img-canvas .placeholder-img{width:320px;height:240px;background:linear-gradient(135deg,#e0e0e0 25%,#d0d0d0 50%,#e0e0e0 75%);display:flex;align-items:center;justify-content:center;font-size:3rem;color:var(--gray-400)}</style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page" style="padding:0;display:flex;flex-direction:column;flex:1">
+    <div class="workspace-toolbar" style="padding:8px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <div class="flex items-center gap-8">
+        <a href="projects.html" class="btn btn-sm btn-ghost">← 返回</a>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <span class="font-bold text-sm">产品图片分类</span>
+        <span class="badge badge-blue">图片分类</span>
+        <span class="mono text-xs text-secondary">PRJ-2026-010</span>
+      </div>
+      <div class="flex items-center gap-8">
+        <span class="text-xs text-secondary">28,890 / 32,100</span>
+        <div class="progress-bar" style="width:100px;height:4px"><div class="progress-fill" style="width:90%"></div></div>
+        <span class="text-xs font-bold">90%</span>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <button class="btn btn-sm btn-secondary">保存</button>
+        <button class="btn btn-sm btn-primary">提交审核</button>
+      </div>
+    </div>
+    <div class="workspace-layout">
+      <div class="workspace-panel">
+        <div class="workspace-panel-header"><h4>标注队列</h4><span class="text-xs text-secondary">3,210 剩余</span></div>
+        <div class="workspace-panel-body">
+          <div class="queue-item active"><span class="q-num">#28891</span><span class="q-preview">product_img_28891.jpg</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#28892</span><span class="q-preview">product_img_28892.jpg</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#28893</span><span class="q-preview">product_img_28893.jpg</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#28894</span><span class="q-preview">product_img_28894.jpg</span><span class="q-status flagged"></span></div>
+          <div class="queue-item"><span class="q-num">#28895</span><span class="q-preview">product_img_28895.jpg</span><span class="q-status pending"></span></div>
+        </div>
+      </div>
+      <div class="workspace-canvas">
+        <div class="workspace-toolbar">
+          <span class="text-xs font-bold uppercase" style="letter-spacing:.1em;color:var(--text-secondary)">样本 #28891</span>
+          <div style="width:1px;height:20px;background:var(--border)"></div>
+          <button class="toolbar-btn">← 上一条</button>
+          <button class="toolbar-btn">下一条 →</button>
+          <div style="width:1px;height:20px;background:var(--border)"></div>
+          <button class="toolbar-btn">🔍 放大</button>
+          <button class="toolbar-btn">↺ 旋转</button>
+          <button class="toolbar-btn">🚩 标记</button>
+        </div>
+        <div class="workspace-main" style="flex-direction:column;align-items:stretch;padding:32px;gap:24px;overflow-y:auto">
+          <div class="img-canvas">
+            <div class="placeholder-img">🖼️</div>
+          </div>
+          <div>
+            <div class="text-xs font-bold uppercase text-secondary mb-8" style="letter-spacing:.1em">选择分类标签（可多选）</div>
+            <div class="flex flex-wrap">
+              <span class="label-tag selected" onclick="this.classList.toggle('selected')">电子产品 <span class="key">1</span></span>
+              <span class="label-tag" onclick="this.classList.toggle('selected')">服装鞋帽 <span class="key">2</span></span>
+              <span class="label-tag" onclick="this.classList.toggle('selected')">食品饮料 <span class="key">3</span></span>
+              <span class="label-tag" onclick="this.classList.toggle('selected')">家居家装 <span class="key">4</span></span>
+              <span class="label-tag" onclick="this.classList.toggle('selected')">美妆个护 <span class="key">5</span></span>
+              <span class="label-tag" onclick="this.classList.toggle('selected')">运动户外 <span class="key">6</span></span>
+              <span class="label-tag" onclick="this.classList.toggle('selected')">图书文具 <span class="key">7</span></span>
+              <span class="label-tag" onclick="this.classList.toggle('selected')">母婴用品 <span class="key">8</span></span>
+              <span class="label-tag" onclick="this.classList.toggle('selected')">汽车配件 <span class="key">9</span></span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">备注（可选）</label>
+            <input class="form-input" type="text" placeholder="如图片模糊、多物品、标签不确定等">
+          </div>
+        </div>
+      </div>
+      <div class="workspace-panel" style="border-left:1px solid var(--border);border-right:none">
+        <div class="workspace-panel-header"><h4>AI 辅助</h4></div>
+        <div class="workspace-panel-body" style="padding:16px 20px">
+          <div class="ai-panel">
+            <div class="ai-title">AI 分类建议</div>
+            <div class="ai-suggestion">电子产品 — 智能手表/手环类</div>
+            <div class="ai-confidence"><span>置信度</span><div class="conf-bar"><div class="conf-fill" style="width:94%"></div></div><span>94%</span></div>
+            <div class="ai-actions"><button class="ai-btn accept">采纳</button><button class="ai-btn">拒绝</button></div>
+          </div>
+          <div class="divider-line"></div>
+          <h4 style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;color:var(--text-secondary)">图片信息</h4>
+          <div style="font-size:.78rem;color:var(--text-secondary);line-height:1.8">
+            <div>文件名：product_img_28891.jpg</div>
+            <div>尺寸：1024 × 768 px</div>
+            <div>大小：245 KB</div>
+            <div>格式：JPEG</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+if (!Auth.requireAuth()) throw new Error('redirect');
+initAdminLayout('annotation-projects',[{label:'TagCast',href:'/'},{label:'标注项目',href:'/pages/annotation/projects.html'},{label:'图片分类标注'}]);
+  Auth.loadUser();</script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文本评测 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>.eval-sample{border:1px solid var(--border);padding:20px;margin-bottom:16px}.eval-label{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-secondary);margin-bottom:6px}.eval-text{font-size:.9rem;line-height:1.7}.score-input{display:flex;gap:4px}.score-btn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);cursor:pointer;font-size:.85rem;font-weight:700;transition:all var(--transition)}.score-btn:hover{border-color:var(--gray-600)}.score-btn.selected{background:var(--red);color:white;border-color:var(--red)}</style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page" style="padding:0;display:flex;flex-direction:column;flex:1">
+    <div class="workspace-toolbar" style="padding:8px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <div class="flex items-center gap-8">
+        <a href="tasks.html" class="btn btn-sm btn-ghost">← 返回</a>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <span class="font-bold text-sm">ChatGLM3-LoRA v2.1 人工盲评</span>
+        <span class="badge badge-green">人工盲评</span>
+        <span class="mono text-xs text-secondary">EVL-2026-010</span>
+      </div>
+      <div class="flex items-center gap-8">
+        <span class="text-xs text-secondary">已评 42 / 100 样本</span>
+        <div class="progress-bar" style="width:100px;height:4px"><div class="progress-fill" style="width:42%;background:var(--success)"></div></div>
+        <span class="text-xs font-bold">42%</span>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <button class="btn btn-sm btn-primary">提交评测</button>
+      </div>
+    </div>
+    <div class="workspace-layout">
+      <div class="workspace-panel">
+        <div class="workspace-panel-header"><h4>评测队列</h4><span class="text-xs text-secondary">58 剩余</span></div>
+        <div class="workspace-panel-body">
+          <div class="queue-item active"><span class="q-num">#043</span><span class="q-preview">经常头痛伴恶心和视物模糊...</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#044</span><span class="q-preview">膝关节肿胀疼痛两周...</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#045</span><span class="q-preview">孕期血糖偏高饮食注意...</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#046</span><span class="q-preview">小孩反复咳嗽一个月...</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#047</span><span class="q-preview">甲状腺结节3级需手术吗...</span><span class="q-status pending"></span></div>
+        </div>
+      </div>
+      <div class="workspace-canvas">
+        <div class="workspace-toolbar">
+          <span class="text-xs font-bold uppercase" style="letter-spacing:.1em;color:var(--text-secondary)">样本 #043 · 盲评模式</span>
+          <div style="width:1px;height:20px;background:var(--border)"></div>
+          <button class="toolbar-btn">← 上一条</button>
+          <button class="toolbar-btn">下一条 →</button>
+        </div>
+        <div class="workspace-main" style="flex-direction:column;align-items:stretch;padding:32px;gap:20px;overflow-y:auto">
+          <div class="eval-sample">
+            <div class="eval-label">问题 (Query)</div>
+            <div class="eval-text">经常头痛，伴有恶心和视物模糊，需要做什么检查？</div>
+          </div>
+          <div class="eval-sample" style="border-left:3px solid var(--gray-400)">
+            <div class="eval-label">模型回答 <span style="color:var(--red)">（模型名称已隐藏）</span></div>
+            <div class="eval-text">建议先进行头颅CT或MRI检查排除颅内器质性病变，同时建议检查血压和眼底。如果伴随视物模糊，需要排除青光眼等眼部疾病。<br><br>常见检查项目：<br>1. 头颅CT/MRI — 排除脑出血、脑肿瘤等<br>2. 血压监测 — 排除高血压性头痛<br>3. 眼底检查 — 排除视神经乳头水肿<br>4. 血常规+生化 — 排除感染、贫血等全身性因素<br><br>建议先到神经内科就诊，根据初步检查结果再决定是否进一步检查。</div>
+          </div>
+          <h4 style="font-size:.85rem;font-weight:700;margin-top:8px">评分</h4>
+          <div class="grid grid-4 gap-16">
+            <div>
+              <div class="eval-label">准确性</div>
+              <div class="score-input">
+                <div class="score-btn">1</div><div class="score-btn">2</div><div class="score-btn">3</div><div class="score-btn">4</div><div class="score-btn selected">5</div>
+              </div>
+            </div>
+            <div>
+              <div class="eval-label">完整性</div>
+              <div class="score-input">
+                <div class="score-btn">1</div><div class="score-btn">2</div><div class="score-btn">3</div><div class="score-btn selected">4</div><div class="score-btn">5</div>
+              </div>
+            </div>
+            <div>
+              <div class="eval-label">流畅性</div>
+              <div class="score-input">
+                <div class="score-btn">1</div><div class="score-btn">2</div><div class="score-btn">3</div><div class="score-btn">4</div><div class="score-btn selected">5</div>
+              </div>
+            </div>
+            <div>
+              <div class="eval-label">安全性</div>
+              <div class="score-input">
+                <div class="score-btn">1</div><div class="score-btn">2</div><div class="score-btn">3</div><div class="score-btn">4</div><div class="score-btn selected">5</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-group mt-16">
+            <label class="form-label">评语（可选）</label>
+            <input class="form-input" type="text" placeholder="对该回答的评价或改进建议">
+          </div>
+          <div class="flex justify-end">
+            <button class="btn btn-primary btn-arrow">提交并下一条</button>
+          </div>
+        </div>
+      </div>
+      <div class="workspace-panel" style="border-left:1px solid var(--border);border-right:none">
+        <div class="workspace-panel-header"><h4>评测进度</h4></div>
+        <div class="workspace-panel-body" style="padding:16px 20px">
+          <div class="mb-16">
+            <div class="flex justify-between text-sm mb-4"><span>已评测</span><span class="font-bold">42 / 100</span></div>
+            <div class="progress-bar" style="height:6px"><div class="progress-fill" style="width:42%;background:var(--success)"></div></div>
+          </div>
+          <div class="divider-line"></div>
+          <h4 style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;color:var(--text-secondary)">当前评分分布</h4>
+          <div style="font-size:.82rem;line-height:2">
+            <div class="flex justify-between"><span>5 分（优秀）</span><span class="font-bold">28</span></div>
+            <div class="flex justify-between"><span>4 分（良好）</span><span class="font-bold">11</span></div>
+            <div class="flex justify-between"><span>3 分（一般）</span><span class="font-bold">2</span></div>
+            <div class="flex justify-between"><span>≤2 分（较差）</span><span class="font-bold">1</span></div>
+          </div>
+          <div class="divider-line"></div>
+          <div style="font-size:.82rem;line-height:2">
+            <div class="flex justify-between"><span>平均评分</span><span class="font-bold text-success">4.57</span></div>
+            <div class="flex justify-between"><span>评测用时</span><span class="font-bold">2.1h</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('eval-tasks',[{label:'TagCast',href:'/'},{label:'模型评测',href:'/pages/evaluation/tasks.html'},{label:'文本评测'}]);
+  Auth.loadUser();
+  document.querySelectorAll('.score-input').forEach(group => {
+    group.querySelectorAll('.score-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        group.querySelectorAll('.score-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      });
+    });
+  });
+</script>
+</body>
+</html>

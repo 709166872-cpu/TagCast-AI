@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D 评测 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+<div class="app-layout">
+  <div class="page" style="padding:0;display:flex;flex-direction:column;flex:1">
+    <div class="workspace-toolbar" style="padding:8px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <div class="flex items-center gap-8">
+        <a href="tasks.html" class="btn btn-sm btn-ghost">← 返回</a>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <span class="font-bold text-sm">3D 点云检测评测</span>
+        <span class="badge badge-dark">自动评测</span>
+      </div>
+      <div class="flex items-center gap-8">
+        <span class="text-xs text-secondary">评测中...</span>
+        <div class="progress-bar" style="width:100px;height:4px"><div class="progress-fill" style="width:75%"></div></div>
+        <span class="text-xs font-bold">75%</span>
+      </div>
+    </div>
+    <div class="workspace-layout">
+      <div class="workspace-panel">
+        <div class="workspace-panel-header"><h4>评测样本</h4></div>
+        <div class="workspace-panel-body">
+          <div class="queue-item active"><span class="q-num">#001</span><span class="q-preview">test_pcd_001.pcd</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#002</span><span class="q-preview">test_pcd_002.pcd</span><span class="q-status done"></span></div>
+          <div class="queue-item"><span class="q-num">#003</span><span class="q-preview">test_pcd_003.pcd</span><span class="q-status done"></span></div>
+        </div>
+      </div>
+      <div class="workspace-canvas">
+        <div class="workspace-toolbar">
+          <span class="text-xs font-bold uppercase" style="letter-spacing:.1em;color:var(--text-secondary)">样本 #001</span>
+          <div style="width:1px;height:20px;background:var(--border)"></div>
+          <button class="toolbar-btn">← 上一条</button>
+          <button class="toolbar-btn">下一条 →</button>
+        </div>
+        <div class="workspace-main" style="flex-direction:column;align-items:stretch;padding:24px;gap:16px;overflow-y:auto">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div>
+              <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-secondary);margin-bottom:8px;text-align:center">Ground Truth</div>
+              <div style="background:var(--gray-900);height:320px;display:flex;align-items:center;justify-content:center;color:var(--gray-400);position:relative">
+                <div style="background:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,.03) 40px),repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,.03) 40px);position:absolute;inset:0"></div>
+                <div style="position:relative;z-index:1;text-align:center"><div style="font-size:3rem;margin-bottom:8px">📦</div><div>GT 3D 框</div></div>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text-secondary);margin-bottom:8px;text-align:center">模型预测</div>
+              <div style="background:var(--gray-900);height:320px;display:flex;align-items:center;justify-content:center;color:var(--gray-400);position:relative">
+                <div style="background:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,.03) 40px),repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,.03) 40px);position:absolute;inset:0"></div>
+                <div style="position:relative;z-index:1;text-align:center"><div style="font-size:3rem;margin-bottom:8px">🤖</div><div>预测 3D 框</div></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-body" style="padding:16px">
+              <div class="grid grid-4 gap-16">
+                <div><div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">3D IoU</div><div class="font-bold mt-4">0.72</div></div>
+                <div><div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">BEV AP</div><div class="font-bold mt-4">81.3%</div></div>
+                <div><div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">检测数</div><div class="font-bold mt-4">4 / 5</div></div>
+                <div><div class="text-xs text-secondary uppercase" style="letter-spacing:.1em">角度误差</div><div class="font-bold mt-4">2.3°</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="workspace-panel" style="border-left:1px solid var(--border);border-right:none">
+        <div class="workspace-panel-header"><h4>累计指标</h4></div>
+        <div class="workspace-panel-body" style="padding:16px 20px">
+          <div style="font-size:.82rem;line-height:2.2">
+            <div class="flex justify-between"><span>3D mAP</span><span class="font-bold">74.8%</span></div>
+            <div class="flex justify-between"><span>BEV mAP</span><span class="font-bold">79.2%</span></div>
+            <div class="flex justify-between"><span>平均 3D IoU</span><span class="font-bold">0.68</span></div>
+            <div class="flex justify-between"><span>方向准确率</span><span class="font-bold">92.1%</span></div>
+            <div class="flex justify-between"><span>尺寸误差</span><span class="font-bold">0.15m</span></div>
+          </div>
+          <div class="divider-line"></div>
+          <div class="flex justify-between"><span class="font-medium">综合评分</span><span class="font-bold" style="font-size:1.1rem">78.4</span></div>
+          <div class="flex justify-between mt-8"><span class="font-medium">状态</span><span class="badge badge-yellow">评测中</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+if (!Auth.requireAuth()) throw new Error('redirect');
+initAdminLayout('eval-tasks',[{label:'TagCast',href:'/'},{label:'模型评测',href:'/pages/evaluation/tasks.html'},{label:'3D 评测'}]);
+  Auth.loadUser();</script>
+</body>
+</html>

@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API 文档 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>
+    .endpoint-block{background:var(--gray-900);color:var(--gray-100);padding:16px 20px;font-family:var(--font-mono);font-size:.85rem;display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+    .endpoint-method{background:var(--success);color:white;font-weight:700;font-size:.75rem;padding:4px 10px;margin-right:12px}
+    .code-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:0}
+    .code-tab{padding:8px 16px;font-size:.8rem;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;color:var(--gray-500)}
+    .code-tab.active{color:var(--red);border-bottom-color:var(--red)}
+    .code-block{background:var(--gray-900);color:var(--gray-200);padding:20px;font-family:var(--font-mono);font-size:.78rem;line-height:1.7;overflow-x:auto;display:none}
+    .code-block.active{display:block}
+    .code-block .kw{color:#F472B6}
+    .code-block .str{color:#86EFAC}
+    .code-block .cmt{color:#6B7280}
+    .param-table{width:100%;font-size:.85rem}
+    .param-table th{text-align:left;padding:10px 12px;background:var(--gray-50);font-weight:600;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)}
+    .param-table td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+    .param-name{font-family:var(--font-mono);font-weight:600;font-size:.82rem}
+    .param-type{font-family:var(--font-mono);font-size:.75rem;color:var(--info)}
+    .param-required{font-size:.7rem;font-weight:700;color:var(--danger)}
+    .error-code{font-family:var(--font-mono);font-weight:700}
+  </style>
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">模型训练 · API 文档</div>
+        <h1 class="page-title">ChatGLM3-LoRA 医疗QA — API 文档</h1>
+        <div class="flex gap-8 items-center mt-8">
+          <span class="badge badge-green">已部署</span>
+          <span class="status-dot success">生产环境运行中</span>
+          <span class="mono text-sm text-secondary">MDL-2026-001 · v2.1</span>
+        </div>
+      </div>
+      <div class="page-actions">
+        <a class="btn btn-secondary" href="models.html">← 返回模型列表</a>
+      </div>
+    </div>
+
+    <!-- Endpoint -->
+    <div class="endpoint-block">
+      <div class="flex items-center">
+        <span class="endpoint-method">POST</span>
+        <span>https://api.tagcast.ai/v1/models/mdl-2026-001/predict</span>
+      </div>
+      <button class="btn btn-sm btn-ghost" style="color:var(--gray-300);border-color:var(--gray-600)" onclick="copyText('https://api.tagcast.ai/v1/models/mdl-2026-001/predict')">复制</button>
+    </div>
+
+    <div class="grid grid-2 gap-24 mb-32">
+      <!-- Left: Auth & Params -->
+      <div>
+        <!-- Authentication -->
+        <div class="card mb-24">
+          <div class="card-header">
+            <h3 class="card-title">认证方式</h3>
+          </div>
+          <div class="card-body">
+            <p class="text-sm mb-12">通过 HTTP Header 传递 API Key 进行认证：</p>
+            <div class="log-viewer" style="font-size:.78rem">
+              <div>Authorization: Bearer YOUR_API_KEY</div>
+            </div>
+            <p class="text-xs text-secondary mt-12">API Key 可在「系统设置 → API 密钥」中管理。请勿将 Key 暴露在客户端代码中。</p>
+          </div>
+        </div>
+
+        <!-- Request Parameters -->
+        <div class="card mb-24">
+          <div class="card-header">
+            <h3 class="card-title">请求参数</h3>
+          </div>
+          <div class="card-body" style="padding:0">
+            <table class="param-table">
+              <thead>
+                <tr>
+                  <th>参数名</th>
+                  <th>类型</th>
+                  <th>必填</th>
+                  <th>说明</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="param-name">query</span></td>
+                  <td><span class="param-type">string</span></td>
+                  <td><span class="param-required">必填</span></td>
+                  <td class="text-sm">用户输入的医疗问题文本</td>
+                </tr>
+                <tr>
+                  <td><span class="param-name">max_length</span></td>
+                  <td><span class="param-type">integer</span></td>
+                  <td class="text-xs text-secondary">可选</td>
+                  <td class="text-sm">最大生成长度，默认 512，范围 64-2048</td>
+                </tr>
+                <tr>
+                  <td><span class="param-name">temperature</span></td>
+                  <td><span class="param-type">float</span></td>
+                  <td class="text-xs text-secondary">可选</td>
+                  <td class="text-sm">采样温度，默认 0.7，范围 0.0-2.0。越低越确定</td>
+                </tr>
+                <tr>
+                  <td><span class="param-name">top_p</span></td>
+                  <td><span class="param-type">float</span></td>
+                  <td class="text-xs text-secondary">可选</td>
+                  <td class="text-sm">Top-P 采样，默认 0.9，范围 0.0-1.0</td>
+                </tr>
+                <tr>
+                  <td><span class="param-name">stream</span></td>
+                  <td><span class="param-type">boolean</span></td>
+                  <td class="text-xs text-secondary">可选</td>
+                  <td class="text-sm">是否启用流式输出，默认 false</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Response -->
+        <div class="card mb-24">
+          <div class="card-header">
+            <h3 class="card-title">响应格式</h3>
+          </div>
+          <div class="card-body" style="padding:0">
+            <table class="param-table">
+              <thead>
+                <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="param-name">response</span></td>
+                  <td><span class="param-type">string</span></td>
+                  <td class="text-sm">模型生成的回答文本</td>
+                </tr>
+                <tr>
+                  <td><span class="param-name">confidence</span></td>
+                  <td><span class="param-type">float</span></td>
+                  <td class="text-sm">模型置信度，范围 0.0-1.0</td>
+                </tr>
+                <tr>
+                  <td><span class="param-name">latency_ms</span></td>
+                  <td><span class="param-type">integer</span></td>
+                  <td class="text-sm">推理耗时（毫秒）</td>
+                </tr>
+                <tr>
+                  <td><span class="param-name">model_version</span></td>
+                  <td><span class="param-type">string</span></td>
+                  <td class="text-sm">模型版本号</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Error Codes -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">错误码</h3>
+          </div>
+          <div class="card-body" style="padding:0">
+            <table class="param-table">
+              <thead>
+                <tr><th>状态码</th><th>错误码</th><th>说明</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="error-code">400</td><td class="text-sm mono">invalid_request</td><td class="text-sm">请求参数缺失或格式错误</td></tr>
+                <tr><td class="error-code">401</td><td class="text-sm mono">unauthorized</td><td class="text-sm">API Key 无效或已过期</td></tr>
+                <tr><td class="error-code">429</td><td class="text-sm mono">rate_limited</td><td class="text-sm">请求频率超过限制</td></tr>
+                <tr><td class="error-code">500</td><td class="text-sm mono">internal_error</td><td class="text-sm">服务端内部错误</td></tr>
+                <tr><td class="error-code">503</td><td class="text-sm mono">model_unavailable</td><td class="text-sm">模型正在加载或不可用</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Code Examples -->
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">请求示例</h3>
+          </div>
+          <div class="code-tabs">
+            <div class="code-tab active" onclick="switchCodeTab(this, 'code-curl')">cURL</div>
+            <div class="code-tab" onclick="switchCodeTab(this, 'code-python')">Python</div>
+            <div class="code-tab" onclick="switchCodeTab(this, 'code-js')">JavaScript</div>
+          </div>
+          <div class="code-block active" id="code-curl">curl -X POST \
+  https://api.tagcast.ai/v1/models/mdl-2026-001/predict \
+  -H "<span class="kw">Authorization</span>: Bearer YOUR_API_KEY" \
+  -H "<span class="kw">Content-Type</span>: application/json" \
+  -d '{
+    "<span class="str">query</span>": "经常头痛，伴有恶心和视物模糊，需要做什么检查？",
+    "<span class="str">max_length</span>": 512,
+    "<span class="str">temperature</span>": 0.7
+  }'</div>
+          <div class="code-block" id="code-python"><span class="kw">import</span> requests
+
+url = <span class="str">"https://api.tagcast.ai/v1/models/mdl-2026-001/predict"</span>
+headers = {
+    <span class="str">"Authorization"</span>: <span class="str">"Bearer YOUR_API_KEY"</span>,
+    <span class="str">"Content-Type"</span>: <span class="str">"application/json"</span>
+}
+data = {
+    <span class="str">"query"</span>: <span class="str">"经常头痛，伴有恶心和视物模糊，需要做什么检查？"</span>,
+    <span class="str">"max_length"</span>: 512,
+    <span class="str">"temperature"</span>: 0.7
+}
+
+response = requests.post(url, headers=headers, json=data)
+result = response.json()
+<span class="kw">print</span>(result[<span class="str">"response"</span>])</div>
+          <div class="code-block" id="code-js"><span class="kw">const</span> response = <span class="kw">await</span> fetch(
+  <span class="str">"https://api.tagcast.ai/v1/models/mdl-2026-001/predict"</span>,
+  {
+    method: <span class="str">"POST"</span>,
+    headers: {
+      <span class="str">"Authorization"</span>: <span class="str">"Bearer YOUR_API_KEY"</span>,
+      <span class="str">"Content-Type"</span>: <span class="str">"application/json"</span>,
+    },
+    body: JSON.stringify({
+      query: <span class="str">"经常头痛，伴有恶心和视物模糊，需要做什么检查？"</span>,
+      max_length: 512,
+      temperature: 0.7,
+    }),
+  }
+);
+
+<span class="kw">const</span> result = <span class="kw">await</span> response.json();
+console.log(result.response);</div>
+        </div>
+
+        <!-- Response Example -->
+        <div class="card mt-24">
+          <div class="card-header">
+            <h3 class="card-title">响应示例</h3>
+            <span class="badge badge-green">200 OK</span>
+          </div>
+          <div class="code-block active" style="display:block">
+{
+  <span class="str">"response"</span>: <span class="str">"建议先进行头颅CT或MRI检查排除颅内器质性病变，同时建议检查血压和眼底。如果伴随视物模糊，需要排除青光眼等眼部疾病。\n\n常见检查项目：\n1. 头颅CT/MRI\n2. 血压监测\n3. 眼底检查\n4. 血常规+生化\n\n建议先到神经内科就诊。"</span>,
+  <span class="str">"confidence"</span>: 0.89,
+  <span class="str">"latency_ms"</span>: 156,
+  <span class="str">"model_version"</span>: <span class="str">"v2.1"</span>
+}</div>
+        </div>
+
+        <!-- Model Info -->
+        <div class="card mt-24">
+          <div class="card-header">
+            <h3 class="card-title">部署信息</h3>
+          </div>
+          <div class="card-body" style="padding:0">
+            <div style="padding:0 24px">
+              <div class="metric-row"><span class="metric-label">部署环境</span><span class="metric-value">生产环境</span></div>
+              <div class="metric-row"><span class="metric-label">实例规格</span><span class="metric-value">NVIDIA A100 × 1</span></div>
+              <div class="metric-row"><span class="metric-label">副本数</span><span class="metric-value">2</span></div>
+              <div class="metric-row"><span class="metric-label">并发限制</span><span class="metric-value">20 req/instance</span></div>
+              <div class="metric-row"><span class="metric-label">请求超时</span><span class="metric-value">30s</span></div>
+              <div class="metric-row"><span class="metric-label">部署时间</span><span class="metric-value mono">2026-05-28 16:00</span></div>
+              <div class="metric-row"><span class="metric-label">24h 调用量</span><span class="metric-value">12,400</span></div>
+              <div class="metric-row"><span class="metric-label">平均延迟</span><span class="metric-value">156ms</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('training-models', [
+    { label: 'TagCast', href: '/' },
+    { label: '模型训练', href: 'tasks.html' },
+    { label: '模型注册', href: 'models.html' },
+    { label: 'API 文档' }
+  ]);
+  Auth.loadUser();
+
+  function switchCodeTab(tab, blockId) {
+    tab.parentElement.querySelectorAll('.code-tab').forEach(function(t) { t.classList.remove('active'); });
+    tab.classList.add('active');
+    var card = tab.closest('.card');
+    card.querySelectorAll('.code-block').forEach(function(b) { b.classList.remove('active'); });
+    document.getElementById(blockId).classList.add('active');
+  }
+
+  function copyText(text) {
+    navigator.clipboard.writeText(text).then(function() {
+      showToast('已复制到剪贴板', 'success', 1500);
+    });
+  }
+</script>
+</body>
+</html>

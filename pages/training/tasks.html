@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>训练任务 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+
+<div class="app-layout">
+  <div class="page">
+
+    <div class="flex justify-between items-start mb-32">
+      <div class="page-header mb-0">
+        <div class="section-label">模型训练</div>
+        <h1 class="page-title">训练任务</h1>
+        <p class="page-desc">管理所有模型微调任务。支持 LoRA / QLoRA / Full Fine-tuning 多种训练方式。</p>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" onclick="showToast('CSV 导出已开始，完成后将自动下载', 'success')">导出 CSV</button>
+        <a class="btn btn-primary" href="create.html">+ 新建训练</a>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stat-grid mb-32">
+      <div class="stat-card accent">
+        <div class="stat-label">训练总数</div>
+        <div class="stat-value">24</div>
+        <div class="stat-sub">所有训练任务</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">运行中</div>
+        <div class="stat-value">3</div>
+        <div class="stat-sub">GPU 利用率 45%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">已完成</div>
+        <div class="stat-value">19</div>
+        <div class="stat-sub">本月完成 7</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">平均评分</div>
+        <div class="stat-value">92.5</div>
+        <div class="stat-sub"><span class="stat-change up">+1.8</span> 较上月</div>
+      </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="flex justify-between items-center mb-24">
+      <div class="filter-tabs" data-tabs>
+        <div class="filter-tab active">全部 <span class="count">24</span></div>
+        <div class="filter-tab">运行中 <span class="count">3</span></div>
+        <div class="filter-tab">已完成 <span class="count">19</span></div>
+        <div class="filter-tab">失败 <span class="count">2</span></div>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th class="col-checkbox"><input type="checkbox" class="row-checkbox"></th>
+          <th>任务名称</th>
+          <th>基座模型</th>
+          <th>训练方式</th>
+          <th>数据集</th>
+          <th>状态</th>
+          <th>进度</th>
+          <th>评分</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><input type="checkbox" class="row-checkbox"></td>
+          <td>
+            <a href="monitor.html" class="font-semibold">ChatGLM3-LoRA v2.2</a>
+            <div class="text-xs text-secondary mono">TRN-2026-024</div>
+          </td>
+          <td class="text-sm mono">ChatGLM3-6B</td>
+          <td><span class="badge badge-dark">LoRA</span></td>
+          <td class="text-sm">医疗问答对齐 v2.3</td>
+          <td><span class="status-dot info">训练中</span></td>
+          <td class="col-progress">
+            <div class="flex justify-between text-xs mb-4"><span>Epoch 8/20</span><span class="font-bold">40%</span></div>
+            <div class="progress-bar info"><div class="progress-fill" style="width:40%"></div></div>
+          </td>
+          <td class="mono">—</td>
+          <td class="col-actions">
+            <a href="monitor.html">监控</a>
+            <button class="danger" onclick="confirmAction('确定要停止该训练任务吗？已完成的 Epoch 数据将保留。', () => showToast('训练已停止'))">停止</button>
+          </td>
+        </tr>
+        <tr>
+          <td><input type="checkbox" class="row-checkbox"></td>
+          <td>
+            <a href="monitor.html" class="font-semibold">LLaMA3-QLoRA v1.4</a>
+            <div class="text-xs text-secondary mono">TRN-2026-023</div>
+          </td>
+          <td class="text-sm mono">LLaMA3-8B</td>
+          <td><span class="badge badge-blue">QLoRA</span></td>
+          <td class="text-sm">智能客服对话 v3</td>
+          <td><span class="status-dot info">训练中</span></td>
+          <td class="col-progress">
+            <div class="flex justify-between text-xs mb-4"><span>Epoch 15/30</span><span class="font-bold">50%</span></div>
+            <div class="progress-bar info"><div class="progress-fill" style="width:50%"></div></div>
+          </td>
+          <td class="mono">—</td>
+          <td class="col-actions">
+            <a href="monitor.html">监控</a>
+            <button class="danger" onclick="confirmAction('确定要停止该训练任务吗？已完成的 Epoch 数据将保留。', () => showToast('训练已停止'))">停止</button>
+          </td>
+        </tr>
+        <tr>
+          <td><input type="checkbox" class="row-checkbox"></td>
+          <td>
+            <a href="monitor.html" class="font-semibold">Qwen2-LoRA v1.0</a>
+            <div class="text-xs text-secondary mono">TRN-2026-022</div>
+          </td>
+          <td class="text-sm mono">Qwen2-7B</td>
+          <td><span class="badge badge-dark">LoRA</span></td>
+          <td class="text-sm">产品图片分类 v1.0</td>
+          <td><span class="status-dot info">训练中</span></td>
+          <td class="col-progress">
+            <div class="flex justify-between text-xs mb-4"><span>Epoch 3/10</span><span class="font-bold">30%</span></div>
+            <div class="progress-bar info"><div class="progress-fill" style="width:30%"></div></div>
+          </td>
+          <td class="mono">—</td>
+          <td class="col-actions">
+            <a href="monitor.html">监控</a>
+            <button class="danger" onclick="confirmAction('确定要停止该训练任务吗？已完成的 Epoch 数据将保留。', () => showToast('训练已停止'))">停止</button>
+          </td>
+        </tr>
+        <tr>
+          <td><input type="checkbox" class="row-checkbox"></td>
+          <td>
+            <span class="font-semibold">ChatGLM3-LoRA v2.1</span>
+            <div class="text-xs text-secondary mono">TRN-2026-021</div>
+          </td>
+          <td class="text-sm mono">ChatGLM3-6B</td>
+          <td><span class="badge badge-dark">LoRA</span></td>
+          <td class="text-sm">医疗问答对齐 v2.2</td>
+          <td><span class="status-dot success">已完成</span></td>
+          <td class="col-progress">
+            <div class="flex justify-between text-xs mb-4"><span>20/20 Epochs</span><span class="font-bold">100%</span></div>
+            <div class="progress-bar success"><div class="progress-fill" style="width:100%"></div></div>
+          </td>
+          <td class="mono font-bold text-success">94.2</td>
+          <td class="col-actions">
+            <a href="../evaluation/report.html">报告</a>
+            <a href="models.html">部署</a>
+          </td>
+        </tr>
+        <tr>
+          <td><input type="checkbox" class="row-checkbox"></td>
+          <td>
+            <span class="font-semibold">LLaMA3-QLoRA v1.3</span>
+            <div class="text-xs text-secondary mono">TRN-2026-020</div>
+          </td>
+          <td class="text-sm mono">LLaMA3-8B</td>
+          <td><span class="badge badge-blue">QLoRA</span></td>
+          <td class="text-sm">智能客服对话 v2</td>
+          <td><span class="status-dot success">已完成</span></td>
+          <td class="col-progress">
+            <div class="flex justify-between text-xs mb-4"><span>30/30 Epochs</span><span class="font-bold">100%</span></div>
+            <div class="progress-bar success"><div class="progress-fill" style="width:100%"></div></div>
+          </td>
+          <td class="mono font-bold text-success">89.7</td>
+          <td class="col-actions">
+            <a href="../evaluation/report.html">报告</a>
+            <a href="models.html">部署</a>
+          </td>
+        </tr>
+        <tr>
+          <td><input type="checkbox" class="row-checkbox"></td>
+          <td>
+            <span class="font-semibold">ChatGLM3-Full v1.0</span>
+            <div class="text-xs text-secondary mono">TRN-2026-018</div>
+          </td>
+          <td class="text-sm mono">ChatGLM3-6B</td>
+          <td><span class="badge badge-red">Full FT</span></td>
+          <td class="text-sm">医疗问答对齐 v2.0</td>
+          <td><span class="status-dot danger">失败</span></td>
+          <td class="col-progress">
+            <div class="flex justify-between text-xs mb-4"><span>Epoch 7 — OOM</span><span class="font-bold text-red">35%</span></div>
+            <div class="progress-bar danger"><div class="progress-fill" style="width:35%"></div></div>
+          </td>
+          <td class="mono text-secondary">—</td>
+          <td class="col-actions">
+            <a href="monitor.html">日志</a>
+            <button>重试</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="flex justify-between items-center mt-16">
+      <span class="text-sm text-secondary">显示 1-6 / 共 24 个任务</span>
+      <div class="pagination">
+        <div class="page-btn disabled">‹</div>
+        <div class="page-btn active">1</div>
+        <div class="page-btn">2</div>
+        <div class="page-btn">3</div>
+        <div class="page-btn">4</div>
+        <div class="page-btn">›</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('training-tasks', [
+    { label: 'TagCast', href: '/' },
+    { label: '模型训练' }
+  ]);
+  Auth.loadUser();
+</script>
+</body>
+</html>

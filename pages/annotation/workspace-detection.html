@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>目标检测标注 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+<div class="app-layout">
+  <div class="page page-workspace">
+
+    <!-- Workspace Toolbar (component) -->
+    <div id="main-toolbar"></div>
+
+    <div class="workspace-layout">
+
+      <!-- Left: Queue Panel -->
+      <div class="workspace-panel">
+        <div class="workspace-panel-header">
+          <h4>标注队列</h4>
+          <span class="text-xs text-secondary">234 剩余</span>
+        </div>
+        <div class="workspace-panel-body">
+          <div class="queue-item active"><span class="q-num">#4767</span><span class="q-preview">scene_highway_4767.png</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#4768</span><span class="q-preview">scene_urban_4768.png</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#4769</span><span class="q-preview">scene_rain_4769.png</span><span class="q-status flagged"></span></div>
+          <div class="queue-item"><span class="q-num">#4770</span><span class="q-preview">scene_night_4770.png</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#4771</span><span class="q-preview">scene_parking_4771.png</span><span class="q-status pending"></span></div>
+        </div>
+      </div>
+
+      <!-- Center: Annotation Canvas -->
+      <div class="workspace-canvas">
+        <div class="workspace-toolbar">
+          <button class="toolbar-btn active" id="tool-rect" title="矩形框 (R)">□ 矩形框</button>
+          <button class="toolbar-btn" id="tool-select" title="选择 (V)">↖ 选择</button>
+          <div class="toolbar-divider"></div>
+          <button class="toolbar-btn" id="tool-undo" title="撤销 (Ctrl+Z)">↺ 撤销</button>
+          <button class="toolbar-btn" id="tool-delete" title="删除选中 (Delete)">✕ 删除</button>
+          <div class="toolbar-divider"></div>
+          <button class="toolbar-btn" id="tool-prev">← 上一条</button>
+          <button class="toolbar-btn" id="tool-next">下一条 →</button>
+          <div class="ml-auto flex items-center gap-8">
+            <span class="toolbar-sample-label">样本 #4767</span>
+          </div>
+        </div>
+        <div class="workspace-main">
+          <div id="canvas-container" class="annotation-canvas-wrap"></div>
+        </div>
+      </div>
+
+      <!-- Right: Annotation List + Labels -->
+      <div class="workspace-panel" style="border-left:1px solid var(--border);border-right:none">
+        <div class="workspace-panel-header">
+          <h4>标注列表</h4>
+          <span class="text-xs text-secondary" id="anno-count">0 个对象</span>
+        </div>
+        <div class="workspace-panel-body px-20">
+          <!-- Label Palette -->
+          <div class="panel-section-title">当前标签</div>
+          <div id="label-palette" class="label-palette"></div>
+
+          <div class="divider-line"></div>
+
+          <!-- Annotation List -->
+          <div class="panel-section-title">标注对象</div>
+          <div id="anno-list"></div>
+
+          <div class="divider-line"></div>
+
+          <!-- AI Panel -->
+          <div class="ai-panel">
+            <div class="ai-title">AI 预检测</div>
+            <div class="ai-suggestion">检测到 3 个目标：2 车辆, 1 行人</div>
+            <div class="ai-confidence">
+              <span>置信度</span>
+              <div class="conf-bar"><div class="conf-fill" style="width:91%"></div></div>
+              <span>91%</span>
+            </div>
+            <div class="ai-actions">
+              <button class="ai-btn accept" id="ai-accept">采纳全部</button>
+              <button class="ai-btn">逐个审核</button>
+            </div>
+          </div>
+
+          <div class="divider-line"></div>
+
+          <!-- Shortcuts -->
+          <div class="panel-section-title">快捷键</div>
+          <div>
+            <div class="shortcut-row"><span>矩形框工具</span><span class="shortcut-key">R</span></div>
+            <div class="shortcut-row"><span>选择工具</span><span class="shortcut-key">V</span></div>
+            <div class="shortcut-row"><span>删除选中</span><span class="shortcut-key">Delete</span></div>
+            <div class="shortcut-row"><span>取消选中</span><span class="shortcut-key">Esc</span></div>
+            <div class="shortcut-row"><span>保存</span><span class="shortcut-key">Ctrl+S</span></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+$scriptInsert
+<script>
+  if (!Auth.requireAuth()) throw new Error('redirect');
+  initAdminLayout('annotation-projects', [
+    { label: 'TagCast', href: '/' },
+    { label: '标注项目', href: '/pages/annotation/projects.html' },
+    { label: '目标检测标注' }
+  ]);
+  Auth.loadUser();
+
+  WorkspaceToolbar(document.getElementById('main-toolbar'), {
+    backHref: 'projects.html',
+    backLabel: '← 返回',
+    projectName: '自动驾驶场景分割',
+    badge: { class: 'badge-blue', text: '语义分割' },
+    projectId: 'PRJ-2026-011',
+    progress: { current: '4,766', total: '5,000', percent: 95 },
+    actions: [
+      { label: '保存', class: 'btn-secondary', onClick: () => showToast('已保存') },
+      { label: '提交审核', class: 'btn-primary', onClick: () => showToast('已提交审核') },
+    ]
+  });
+
+  const annoCanvas = new AnnotationCanvas(
+    document.getElementById('canvas-container'),
+    {
+      labels: [
+        { id: 'vehicle', name: '车辆', color: '#E60012' },
+        { id: 'pedestrian', name: '行人', color: '#2563EB' },
+        { id: 'bicycle', name: '自行车', color: '#16A34A' },
+        { id: 'road', name: '道路', color: '#F59E0B' },
+        { id: 'sign', name: '交通标志', color: '#8B5CF6' },
+        { id: 'building', name: '建筑物', color: '#EC4899' },
+        { id: 'sky', name: '天空', color: '#06B6D4' },
+        { id: 'vegetation', name: '植被', color: '#22C55E' },
+      ],
+      annotations: [
+        { id: 1, x: 120, y: 60, w: 140, h: 90, label: { id: 'vehicle', name: '车辆', color: '#E60012' } },
+        { id: 2, x: 300, y: 180, w: 60, h: 120, label: { id: 'pedestrian', name: '行人', color: '#2563EB' } },
+        { id: 3, x: 380, y: 80, w: 100, h: 70, label: { id: 'vehicle', name: '车辆', color: '#E60012' } },
+      ],
+      bgText: '🚗 场景图片',
+      listContainer: document.getElementById('anno-list'),
+      paletteContainer: document.getElementById('label-palette'),
+      countEl: document.getElementById('anno-count'),
+    }
+  );
+
+  // Tool buttons
+  const toolRect = document.getElementById('tool-rect');
+  const toolSelect = document.getElementById('tool-select');
+  const toolDelete = document.getElementById('tool-delete');
+
+  toolRect.addEventListener('click', () => {
+    annoCanvas.setMode('draw');
+    toolRect.classList.add('active');
+    toolSelect.classList.remove('active');
+  });
+  toolSelect.addEventListener('click', () => {
+    annoCanvas.setMode('select');
+    toolSelect.classList.add('active');
+    toolRect.classList.remove('active');
+  });
+  toolDelete.addEventListener('click', () => {
+    if (annoCanvas.selectedIdx >= 0) {
+      annoCanvas.deleteAnnotation(annoCanvas.selectedIdx);
+      showToast('已删除标注');
+    }
+  });
+
+  // Keyboard shortcuts for tool switching
+  document.addEventListener('keydown', e => {
+    if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA') return;
+    if (e.key === 'r' || e.key === 'R') { toolRect.click(); }
+    if (e.key === 'v' || e.key === 'V') { toolSelect.click(); }
+  });
+
+  // AI accept
+  document.getElementById('ai-accept').addEventListener('click', () => {
+    showToast('已采纳 AI 预检测结果', 'success');
+  });
+</script>
+<style>
+  .shortcut-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:.78rem}
+  .shortcut-row:last-child{border-bottom:none}
+  .shortcut-key{font-family:var(--font-mono);font-size:.7rem;padding:2px 6px;background:var(--gray-100);border:1px solid var(--border)}
+</style>
+</body>
+</html>

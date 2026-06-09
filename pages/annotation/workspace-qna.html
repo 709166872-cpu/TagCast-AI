@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QA 对标注 — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+  <style>.label-tag{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;font-size:.75rem;font-weight:600;border:1px solid var(--border);cursor:pointer;margin:3px;transition:all var(--transition)}.label-tag:hover{border-color:var(--gray-400)}.label-tag.selected{background:var(--red);color:var(--white);border-color:var(--red)}.shortcut-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:.78rem}.shortcut-key{font-family:var(--font-mono);font-size:.7rem;padding:2px 6px;background:var(--gray-100);border:1px solid var(--border)}</style>
+</head>
+<body>
+<div class="app-layout">
+  <div class="page" style="padding:0;display:flex;flex-direction:column;flex:1">
+    <div class="workspace-toolbar" style="padding:8px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <div class="flex items-center gap-8">
+        <a href="projects.html" class="btn btn-sm btn-ghost">← 返回</a>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <span class="font-bold text-sm">医疗问答对齐标注</span>
+        <span class="badge badge-dark">QA 对</span>
+        <span class="mono text-xs text-secondary">PRJ-2026-012</span>
+      </div>
+      <div class="flex items-center gap-8">
+        <span class="text-xs text-secondary">44,325 / 45,230</span>
+        <div class="progress-bar" style="width:100px;height:4px"><div class="progress-fill" style="width:98%;background:var(--success)"></div></div>
+        <span class="text-xs font-bold">98%</span>
+        <div style="width:1px;height:24px;background:var(--border)"></div>
+        <button class="btn btn-sm btn-secondary">保存</button>
+        <button class="btn btn-sm btn-primary">提交审核</button>
+      </div>
+    </div>
+    <div class="workspace-layout">
+      <!-- Left: Queue -->
+      <div class="workspace-panel">
+        <div class="workspace-panel-header"><h4>标注队列</h4><span class="text-xs text-secondary">905 剩余</span></div>
+        <div class="workspace-panel-body">
+          <div class="queue-item active"><span class="q-num">#4326</span><span class="q-preview">经常头痛，伴有恶心和视物模糊...</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#4327</span><span class="q-preview">膝关节肿胀疼痛两周，上下楼梯...</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#4328</span><span class="q-preview">孕期血糖偏高，饮食上应该注意...</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#4329</span><span class="q-preview">小孩反复咳嗽一个月，吃药不见...</span><span class="q-status flagged"></span></div>
+          <div class="queue-item"><span class="q-num">#4330</span><span class="q-preview">体检发现甲状腺结节3级...</span><span class="q-status pending"></span></div>
+          <div class="queue-item"><span class="q-num">#4331</span><span class="q-preview">最近总是失眠，入睡困难...</span><span class="q-status pending"></span></div>
+        </div>
+      </div>
+      <!-- Center: QA Annotation -->
+      <div class="workspace-canvas">
+        <div class="workspace-toolbar">
+          <span class="text-xs font-bold uppercase" style="letter-spacing:.1em;color:var(--text-secondary)">样本 #4326</span>
+          <div style="width:1px;height:20px;background:var(--border)"></div>
+          <button class="toolbar-btn">← 上一条</button>
+          <button class="toolbar-btn">下一条 →</button>
+          <div style="width:1px;height:20px;background:var(--border)"></div>
+          <button class="toolbar-btn">🚩 标记</button>
+          <button class="toolbar-btn">跳过</button>
+        </div>
+        <div class="workspace-main" style="flex-direction:column;align-items:stretch;padding:32px;gap:24px;overflow-y:auto">
+          <div>
+            <div class="text-xs font-bold uppercase text-secondary mb-8" style="letter-spacing:.1em">问题 (Query)</div>
+            <div style="font-size:.95rem;line-height:2;padding:24px;background:var(--white);border:1px solid var(--border)">经常头痛，伴有恶心和视物模糊，需要做什么检查？</div>
+          </div>
+          <div>
+            <div class="flex justify-between items-center mb-8">
+              <div class="text-xs font-bold uppercase text-secondary" style="letter-spacing:.1em">回答 (Response)</div>
+              <button class="btn btn-sm btn-ghost">使用 AI 建议</button>
+            </div>
+            <textarea class="form-textarea" style="min-height:160px;font-size:.9rem;line-height:1.8">建议先进行头颅CT或MRI检查排除颅内器质性病变，同时建议检查血压和眼底。如果伴随视物模糊，需要排除青光眼等眼部疾病。
+
+常见检查项目：
+1. 头颅CT/MRI — 排除脑出血、脑肿瘤等
+2. 血压监测 — 排除高血压性头痛
+3. 眼底检查 — 排除视神经乳头水肿
+4. 血常规+生化 — 排除感染、贫血等全身性因素
+
+建议先到神经内科就诊。</textarea>
+          </div>
+          <div>
+            <div class="text-xs font-bold uppercase text-secondary mb-8" style="letter-spacing:.1em">科室分类</div>
+            <div class="flex flex-wrap">
+              <span class="label-tag" onclick="this.classList.toggle('selected')">内科</span>
+              <span class="label-tag" onclick="this.classList.toggle('selected')">外科</span>
+              <span class="label-tag selected" onclick="this.classList.toggle('selected')">神经内科</span>
+              <span class="label-tag" onclick="this.classList.toggle('selected')">骨科</span>
+              <span class="label-tag" onclick="this.classList.toggle('selected')">妇产科</span>
+              <span class="label-tag" onclick="this.classList.toggle('selected')">儿科</span>
+              <span class="label-tag selected" onclick="this.classList.toggle('selected')">眼科</span>
+              <span class="label-tag" onclick="this.classList.toggle('selected')">内分泌科</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- Right: AI Assist -->
+      <div class="workspace-panel" style="border-left:1px solid var(--border);border-right:none">
+        <div class="workspace-panel-header"><h4>AI 辅助</h4></div>
+        <div class="workspace-panel-body" style="padding:16px 20px">
+          <div class="ai-panel">
+            <div class="ai-title">AI 建议回答</div>
+            <div class="ai-suggestion">建议先到神经内科就诊，进行头颅 CT 或 MRI 检查排除颅内病变。同时检查血压和眼底。</div>
+            <div class="ai-confidence"><span>置信度</span><div class="conf-bar"><div class="conf-fill" style="width:89%"></div></div><span>89%</span></div>
+            <div class="ai-actions"><button class="ai-btn accept">采纳</button><button class="ai-btn">编辑</button><button class="ai-btn">拒绝</button></div>
+          </div>
+          <div class="divider-line"></div>
+          <h4 style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;color:var(--text-secondary)">快捷键</h4>
+          <div class="shortcut-row"><span>提交并下一条</span><span class="shortcut-key">Ctrl+Enter</span></div>
+          <div class="shortcut-row"><span>上/下一条</span><span class="shortcut-key">← →</span></div>
+          <div class="shortcut-row"><span>标记</span><span class="shortcut-key">F</span></div>
+          <div class="shortcut-row"><span>采纳 AI</span><span class="shortcut-key">A</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script>
+if (!Auth.requireAuth()) throw new Error('redirect');
+initAdminLayout('annotation-projects',[{label:'TagCast',href:'/'},{label:'标注项目',href:'/pages/annotation/projects.html'},{label:'QA 对标注'}]);
+  Auth.loadUser();</script>
+</body>
+</html>

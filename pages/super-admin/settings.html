@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>系统配置 — Super Admin — TagCast</title>
+  <link rel="stylesheet" href="../../assets/css/style.css?v=20260602a">
+</head>
+<body>
+<div class="app-layout">
+  <div class="page">
+    <div class="page-header mb-32">
+      <div class="section-label" style="color:#7C3AED">系统配置</div>
+      <h1 class="page-title">系统配置中心</h1>
+      <p class="page-desc">管理平台级参数、功能开关和安全策略。所有变更均会记录到历史。</p>
+    </div>
+
+    <!-- Settings form -->
+    <div class="grid grid-2 gap-24 mb-32">
+      <div class="card">
+        <div class="card-header"><div class="card-title">基础设置</div></div>
+        <div class="card-body">
+          <div class="form-group">
+            <label class="form-label">平台名称</label>
+            <input type="text" class="form-input" id="cfg-platform-name" value="TagCast">
+          </div>
+          <div class="form-group">
+            <label class="form-label">默认语言</label>
+            <select class="form-select" id="cfg-language">
+              <option value="zh-CN" selected>中文</option>
+              <option value="en-US">English</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">功能开关</div></div>
+        <div class="card-body">
+          <div class="form-check mb-12"><input type="checkbox" id="cfg-open-register" checked><label for="cfg-open-register">开放注册</label></div>
+          <div class="form-check mb-12"><input type="checkbox" id="cfg-ai-assist" checked><label for="cfg-ai-assist">AI 辅助标注</label></div>
+          <div class="form-check mb-12"><input type="checkbox" id="cfg-multimodal" checked><label for="cfg-multimodal">多模态支持</label></div>
+          <div class="form-check mb-12"><input type="checkbox" id="cfg-three-level-review"><label for="cfg-three-level-review">三级审核</label></div>
+          <div class="form-check mb-12"><input type="checkbox" id="cfg-team-feature" checked><label for="cfg-team-feature">团队功能</label></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">安全策略</div></div>
+        <div class="card-body">
+          <div class="form-row mb-16">
+            <div class="form-group mb-0">
+              <label class="form-label">会话超时（分钟）</label>
+              <input type="number" class="form-input" id="cfg-session-timeout" value="30" min="5" max="480">
+            </div>
+            <div class="form-group mb-0">
+              <label class="form-label">登录失败锁定次数</label>
+              <input type="number" class="form-input" id="cfg-login-lock" value="5" min="3" max="20">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">密码强度要求</label>
+            <select class="form-select" id="cfg-pwd-strength">
+              <option value="low">低</option>
+              <option value="medium">中</option>
+              <option value="high" selected>高</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><div class="card-title">资源限制</div></div>
+        <div class="card-body">
+          <div class="form-row mb-16">
+            <div class="form-group mb-0">
+              <label class="form-label">单文件上传限制 (MB)</label>
+              <input type="number" class="form-input" id="cfg-upload-limit" value="100" min="10" max="1024">
+            </div>
+            <div class="form-group mb-0">
+              <label class="form-label">批量导入上限（万条）</label>
+              <input type="number" class="form-input" id="cfg-import-limit" value="50" min="1" max="200">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">存储配额告警阈值 (%)</label>
+            <input type="number" class="form-input" id="cfg-storage-alert" value="80" min="50" max="95">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex justify-end gap-12 mb-32">
+      <button class="btn btn-secondary" onclick="loadSettings()">重置</button>
+      <button class="btn btn-primary" style="background:#7C3AED;border-color:#7C3AED" onclick="saveSettings()">保存配置</button>
+    </div>
+
+    <!-- Config History -->
+    <div class="card">
+      <div class="card-header"><div class="card-title">配置变更历史</div></div>
+      <div class="card-body" id="config-history">
+        <div class="skeleton skeleton-card"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="../../assets/js/api.js?v=20260605a"></script>
+<script src="../../assets/js/auth.js?v=20260604b"></script>
+<script src="../../assets/js/app.js?v=20260604b"></script>
+<script src="../../assets/js/components.js?v=20260604b"></script>
+<script src="../../assets/js/super-admin.js?v=20260602a"></script>
+<script>
+(function() {
+  SuperAdmin.initLayout('sa-settings');
+  SuperAdmin.setPageTitle('系统配置');
+
+  var configFields = [
+    'cfg-platform-name', 'cfg-language', 'cfg-open-register', 'cfg-ai-assist',
+    'cfg-multimodal', 'cfg-three-level-review', 'cfg-team-feature',
+    'cfg-session-timeout', 'cfg-login-lock', 'cfg-pwd-strength',
+    'cfg-upload-limit', 'cfg-import-limit', 'cfg-storage-alert'
+  ];
+
+  window.loadSettings = async function() {
+    try {
+      var data = await SuperAdmin.apiGet('/settings');
+      configFields.forEach(function(id) {
+        var el = document.getElementById(id);
+        var key = id.replace('cfg-', '');
+        if (data[key] != null) {
+          if (el.type === 'checkbox') el.checked = !!data[key];
+          else el.value = data[key];
+        }
+      });
+    } catch (e) { /* use defaults */ }
+
+    // Load history
+    try {
+      var hist = await SuperAdmin.apiGet('/settings/history?limit=20');
+      if (hist.items.length === 0) {
+        document.getElementById('config-history').innerHTML = '<div class="text-secondary text-sm">暂无变更记录</div>';
+        return;
+      }
+      var html = '<div class="timeline">';
+      hist.items.forEach(function(r) {
+        html += '<div class="timeline-item"><div class="timeline-dot blue"></div><div class="timeline-content">' +
+          '<div class="timeline-title">' + escapeHtml(r.key) + '</div>' +
+          '<div class="timeline-desc">' + JSON.stringify(r.old_value) + ' → ' + JSON.stringify(r.new_value) +
+          (r.change_reason ? ' — ' + escapeHtml(r.change_reason) : '') + '</div></div>' +
+          '<div class="timeline-time">' + new Date(r.created_at).toLocaleString('zh-CN') + '</div></div>';
+      });
+      html += '</div>';
+      document.getElementById('config-history').innerHTML = html;
+    } catch (e) { /* ignore */ }
+  };
+
+  window.saveSettings = function() {
+    var settings = {};
+    configFields.forEach(function(id) {
+      var el = document.getElementById(id);
+      var key = id.replace('cfg-', '');
+      settings[key] = el.type === 'checkbox' ? el.checked : (el.type === 'number' ? parseInt(el.value) : el.value);
+    });
+
+    SuperAdmin.confirmWithPassword('确认保存系统配置变更', async function(pwd, reason) {
+      try {
+        await SuperAdmin.apiPut('/settings', { settings: settings, confirm_password: pwd, reason: reason });
+        showToast('配置保存成功', 'success');
+        loadSettings();
+      } catch (e) { showToast(e.message, 'error'); }
+    });
+  };
+
+  loadSettings();
+})();
+</script>
+</body>
+</html>
