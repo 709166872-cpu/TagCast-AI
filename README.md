@@ -13,7 +13,7 @@
 ### 1. 克隆项目
 
 ```bash
-git clone https://github.com/your-username/tagcast.git
+git clone https://github.com/709166872-cpu/TagCast-AI.git
 cd tagcast
 ```
 
